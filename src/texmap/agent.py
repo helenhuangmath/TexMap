@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+from texmap._version import __version__
 from texmap.config import TexMapConfig
 from texmap.io import read_table
 
@@ -10,7 +11,7 @@ from texmap.io import read_table
 def write_agent_outputs(config: TexMapConfig, paths: dict[str, Path]) -> list[Path]:
     schema = {
         "name": "TexMap agentic annotation request",
-        "version": "0.1.0",
+        "version": __version__,
         "natural_language_examples": [
             "Annotate these cells and compare to terminal Tex.",
             "Project my query sample into the exhaustion reference and summarize out-of-reference cells.",

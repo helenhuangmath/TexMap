@@ -3,12 +3,15 @@
 Recovers a transcription-factor -> target gene regulatory network from single-cell
 co-expression across the reference atlas, then groups the edges into exhaustion
 *regulatory programs* (one per continuous axis). This is a lightweight, dependency-free
-GENIE3/SCENIC-style recovery: for each known TF among the marker panel, we score its
-co-expression (Pearson r) with every other gene and keep the strongest edges.
+marker-panel co-expression network: for each listed TF that is in the marker panel, we score
+its Pearson correlation with every other panel gene and keep the strongest edges. It is a
+correlation network, not GENIE3 or SCENIC: there is no tree ensemble and no motif step, and an
+edge direction only means "the TF is the source". The edge field `sign` holds "activation" for
+a positive correlation and "repression" for a negative one.
 
 Output is a graph (nodes + signed, weighted edges) plus a per-program grouping, suitable
 for the gene -> enhancer -> TF -> chromatin-program reasoning the project notes describe
-(the enhancer/chromatin layer is added when ATAC / CUT&Tag tracks are linked in).
+(an enhancer/chromatin layer is not implemented; it is on the roadmap).
 """
 from __future__ import annotations
 
@@ -17,7 +20,9 @@ from typing import Dict, List, Optional
 
 from texmap.tex_axes import TEX_AXES
 
-# Transcription factors / regulators we treat as potential network drivers.
+# Transcription factors / regulators we treat as potential network drivers. Only those that are
+# also in the marker panel (tex_axes.marker_panel) can appear in a network: today that is 13 of
+# these 16 (EOMES, ID2 and ZEB2 are not panel genes).
 KNOWN_TFS = {
     "TOX", "TBX21", "PRDM1", "TCF7", "BATF", "EGR2", "NR4A1", "NR4A2", "NR4A3",
     "IKZF2", "DNMT3A", "BACH2", "LEF1", "EOMES", "ID2", "ZEB2",

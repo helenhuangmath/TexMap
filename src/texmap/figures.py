@@ -7,15 +7,18 @@ from pathlib import Path
 from texmap.io import read_table
 
 
-def write_figures(paths: dict[str, Path]) -> list[Path]:
+def write_figures(paths: dict[str, Path], layout: str = "axis_layout") -> list[Path]:
     outputs = [
-        write_integrated_umap(paths),
+        write_integrated_umap(paths, layout),
         write_pathway_heatmap(paths),
     ]
     return [path for path in outputs if path is not None]
 
 
-def write_integrated_umap(paths: dict[str, Path]) -> Path | None:
+def write_integrated_umap(paths: dict[str, Path], layout: str = "axis_layout") -> Path | None:
+    """Reference + query scatter. The axes are titled UMAP only when the reference layout is a
+    supplied embedding; the default layout is computed from the Tex axes and is not a UMAP."""
+    ax1, ax2 = ("UMAP1", "UMAP2") if layout == "user_embedding" else ("Axis layout 1 (Terminality)", "Axis layout 2 (Exhaustion)")
     embedding_path = paths["tables"] / "integrated_embedding.csv"
     if not embedding_path.exists():
         return None
@@ -67,14 +70,14 @@ def write_integrated_umap(paths: dict[str, Path]) -> Path | None:
             f'<text x="{x + 12}" y="{y + 5}" font-family="Arial" font-size="12" fill="#1d2433">{html.escape(source)}</text>'
         )
 
-    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="Integrated UMAP">
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{height}" viewBox="0 0 {width} {height}" role="img" aria-label="Integrated reference map">
   <rect width="100%" height="100%" fill="#fbfcfd"/>
   <text x="{pad_left}" y="34" font-family="Arial" font-size="24" font-weight="700" fill="#1d2433">Integrated reference map</text>
   <text x="{pad_left}" y="56" font-family="Arial" font-size="14" fill="#5f6b7a">Query cells are overlaid on reference coordinates</text>
   <line x1="{pad_left}" y1="{height - pad_bottom}" x2="{width - pad_right}" y2="{height - pad_bottom}" stroke="#9aa6b2"/>
   <line x1="{pad_left}" y1="{pad_top}" x2="{pad_left}" y2="{height - pad_bottom}" stroke="#9aa6b2"/>
-  <text x="{width / 2:.0f}" y="{height - 24}" font-family="Arial" font-size="14" fill="#5f6b7a">UMAP1</text>
-  <text x="22" y="{height / 2:.0f}" transform="rotate(-90 22 {height / 2:.0f})" font-family="Arial" font-size="14" fill="#5f6b7a">UMAP2</text>
+  <text x="{width / 2:.0f}" y="{height - 24}" font-family="Arial" font-size="14" fill="#5f6b7a">{ax1}</text>
+  <text x="22" y="{height / 2:.0f}" transform="rotate(-90 22 {height / 2:.0f})" font-family="Arial" font-size="14" fill="#5f6b7a">{ax2}</text>
   {"".join(body)}
   {"".join(legend)}
 </svg>

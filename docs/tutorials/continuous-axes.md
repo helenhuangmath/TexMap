@@ -10,7 +10,7 @@ discrete cluster labels.
 | Terminality | Plastic ←→ Terminal | GZMB, PRF1, KLRG1, PRDM1, TBX21 |
 | Cytotoxicity | Quiescent ←→ Cytotoxic | GZMB, GZMK, PRF1, GNLY, IFNG |
 | Proliferation | Resting ←→ Proliferative | MKI67, TOP2A, PCNA |
-| ChromatinFixation | Open ←→ Locked (ATAC-refined) | TOX, NR4A1/2/3, EGR2, DNMT3A |
+| ChromatinFixation | Open ←→ Locked (RNA proxy) | TOX, NR4A1/2/3, EGR2, DNMT3A |
 
 Each axis is min-max scaled to 0–1 across the input. A discrete `tex_state` is also derived for
 convenience.

@@ -17,8 +17,8 @@ from typing import Dict, List
 
 from texmap.io import write_table
 from texmap.pathways import compute_pathway_scores  # noqa: F401  (kept for API parity)
-from texmap.projection import normalize
-from texmap.tex_axes import marker_expression, marker_panel, score_tex_axes
+from texmap.projection import normalize, write_scaling
+from texmap.tex_axes import fit_scaling, marker_expression, marker_panel, score_tex_axes
 
 # State programs: genes that are highly expressed in each state. score_tex_axes turns
 # these into the continuous coordinates, so we only need plausible relative levels.
@@ -99,7 +99,8 @@ def build_atlas(out_dir: Path, seed: int = 13) -> Path:
             cell_idx += 1
 
     normalized = normalize(raw_counts)
-    axes = score_tex_axes(normalized)
+    scaling = fit_scaling(normalized)
+    axes = score_tex_axes(normalized, scaling)
 
     # Lay out a 2D map whose geometry tracks the exhaustion trajectory, so axis-space
     # projection lands query cells in a biologically sensible place.
@@ -117,6 +118,7 @@ def build_atlas(out_dir: Path, seed: int = 13) -> Path:
 
     out_dir.mkdir(parents=True, exist_ok=True)
     write_table(out_dir / "reference_embedding.csv", embedding_rows)
+    write_scaling(out_dir, scaling)   # lets queries be scored on the reference scale
     write_table(out_dir / "reference_metadata.csv", meta_rows)
 
     # marker-gene expression panel for cellxgene-style color-by-gene
@@ -165,8 +167,8 @@ def _write_multiomic_example(out_dir: Path, genes: List[str], rng: random.Random
 def _write_crossspecies_example(out_dir: Path, genes: List[str], rng: random.Random) -> None:
     """Cross-species example: a MOUSE query using mouse gene casing (Tox, Pdcd1, …).
 
-    TexMap matches markers case-insensitively, so mouse symbols harmonize onto the
-    (human+mouse) atlas — demonstrating species-agnostic axis-space projection.
+    TexMap matches marker symbols case-insensitively (there is no orthologue table), so
+    mouse symbols that differ from the human ones only by case map onto the atlas.
     """
     mix = ["Tex-terminal"] * 4 + ["Tpex (progenitor exhausted)"] * 3 + ["Effector"] * 3
     rows = []
@@ -261,6 +263,8 @@ reference:
   embedding: reference_embedding.csv
   metadata: reference_metadata.csv
   label_column: cell_type
+  layout: axis_layout
+  synthetic: true
 
 analysis:
   min_genes: 1

@@ -24,14 +24,17 @@ bulk_rna:
   expression: bulk_expression.csv
 ```
 
-Bulk samples are log-normalized and projected to their nearest reference profiles
-(`tables/bulk_rna_projection.csv`), so legacy bulk datasets can be read in the exhaustion frame.
+Bulk samples are log-normalized, scored on the Tex axes on the reference scale, and placed on
+the reference by kNN in axis space (`tables/bulk_rna_projection.csv`). scATAC gene activity
+goes through the same engine but is scaled within the ATAC cells, because accessibility counts
+are not on the RNA scale; with only a handful of peaks per axis, treat those labels as rough.
 
 ## Cross-species
 
-Because projection happens in interpretable axis space, **mouse and human harmonize into a common
-representation**. Markers are matched case-insensitively, so a mouse-cased query (e.g. `Tox`,
-`Pdcd1`) maps onto the atlas:
+Cross-species support is **case-insensitive gene-symbol matching**: a mouse-cased query (e.g.
+`Tox`, `Pdcd1`) maps onto the atlas. There is no orthologue table yet, so a mouse gene whose
+symbol differs from the human one beyond case is ignored.
+
 
 ```python
 from texmap import TexMap

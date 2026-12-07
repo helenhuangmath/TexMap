@@ -8,6 +8,8 @@ reference:
   embedding: reference_embedding.csv
   metadata: reference_metadata.csv
   label_column: cell_type
+  layout: axis_layout
+  synthetic: true
 
 analysis:
   min_genes: 1

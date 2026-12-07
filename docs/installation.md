@@ -17,13 +17,12 @@ commands with `PYTHONPATH=src python -m texmap.cli`.
 
 | Extra | Adds | Install |
 | --- | --- | --- |
-| `analysis` | numpy / pandas / scanpy / anndata / scikit-learn | `pip install -e ".[analysis]"` |
-| `agent` | reserved for future TexAgent integrations | `pip install -e ".[agent]"` |
+| `analysis` | pyyaml (full YAML configs) and anndata (`.h5ad` input) — the only third-party libraries the code uses | `pip install -e ".[analysis]"` |
 | `docs` | MkDocs Material (build this site) | `pip install -e ".[docs]"` |
 | `dev` | pytest | `pip install -e ".[dev]"` |
 
 !!! note "AI agent keys"
-    TexAgent works offline by default. For a live tool-using agent, set one of
+    TexAgent is rule-based by default. For a live tool-using agent, set one of
     `GEMINI_API_KEY` (free tier) or `OPENAI_API_KEY` — or connect a key
     from the web UI.
 

@@ -26,10 +26,10 @@ from urllib.parse import parse_qs, urlparse
 
 from texmap import cellxgene, clinical, evaluation, integration, regulatory, texagent
 from texmap.config import TexMapConfig
-from texmap.io import Matrix, read_table
+from texmap.io import Matrix, read_table, transpose
 from texmap.pathways import load_gene_sets
-from texmap.projection import ReferenceAtlas, project
-from texmap.tex_axes import axis_names
+from texmap.projection import ReferenceAtlas, load_scaling, project
+from texmap.tex_axes import axis_names, marker_panel
 
 WEBAPP_DIR = Path(__file__).parent / "webapp"
 
@@ -47,6 +47,7 @@ class AtlasState:
         self.atlas = ReferenceAtlas.from_rows(
             embedding_rows, metadata_rows, config.reference.label_column
         )
+        self.atlas.scaling = load_scaling(config.reference.embedding)
         self.meta_by_cell = {str(r.get("cell")): r for r in metadata_rows}
         self.pathway_sets_path = config.analysis.pathway_sets
         self.gene_sets = load_gene_sets(self.pathway_sets_path)
@@ -106,11 +107,14 @@ class AtlasState:
 
     def project_csv(self, text: str, source: str = "query",
                     method: str = integration.DEFAULT_METHOD,
-                    mode: str = integration.DEFAULT_MODE) -> dict:
+                    mode: str = integration.DEFAULT_MODE,
+                    orientation: str = "cells_as_rows") -> dict:
         counts = _parse_counts_csv(text)
         if not counts:
             raise ValueError("Could not parse any cells from the uploaded CSV.")
-        result = integration.run(mode, method, counts, self.atlas, self.pathway_sets_path)
+        counts = _orient(counts, orientation)
+        result = integration.run(mode, method, counts, self.atlas, self.pathway_sets_path,
+                                 k=self.config.analysis.n_neighbors)
         with self._lock:
             self.last_projection = result
         return result
@@ -121,6 +125,8 @@ class AtlasState:
         clin = (clinical.evaluate(self.clinical_rows, "Exhaustion") if self.clinical_rows else {})
         return {
             "project": self.project_name,
+            "synthetic": bool(self.config.reference.synthetic),
+            "layout": self.config.reference.layout,
             "methods": integration.methods_payload()["methods"],
             "modes": integration.methods_payload()["modes"],
             "projection_accuracy": acc.get("accuracy"),
@@ -132,6 +138,25 @@ class AtlasState:
                 "hazard_ratio": (clin.get("cox") or {}).get("hazard_ratio"),
             },
         }
+
+
+ORIENTATIONS = ("cells_as_rows", "genes_as_rows")
+
+
+def _orient(counts: Matrix, orientation: str) -> Matrix:
+    """Honour an explicit orientation, and refuse an upload that is evidently genes-as-rows."""
+    orientation = (orientation or "cells_as_rows").strip().lower().replace("-", "_")
+    if orientation not in ORIENTATIONS:
+        raise ValueError(f"Unknown X-Orientation '{orientation}' (use cells_as_rows or genes_as_rows).")
+    if orientation == "genes_as_rows":
+        return transpose(counts)
+    panel = {g.upper() for g in marker_panel()}
+    row_hits = sum(1 for cell in counts if cell.upper() in panel)
+    col_hits = sum(1 for gene in next(iter(counts.values()), {}) if gene.upper() in panel)
+    if row_hits >= 2 and col_hits == 0:
+        raise ValueError("The upload looks like genes as rows (marker genes are in the first column). "
+                         "Send cells as rows, or add the header X-Orientation: genes_as_rows.")
+    return counts
 
 
 def _parse_counts_csv(text: str) -> Matrix:
@@ -208,6 +233,9 @@ class _Handler(BaseHTTPRequestHandler):
                 predictor = parse_qs(parsed.query).get("predictor", ["Exhaustion"])[0]
                 if not self.state.clinical_rows:
                     return self._send_json({"error": "no clinical cohort loaded"}, 404)
+                if predictor not in self.state.clinical_rows[0]:
+                    known = [k for k in self.state.clinical_rows[0] if k not in ("cell", "patient", "response", "time", "event")]
+                    return self._send_json({"error": f"unknown predictor '{predictor}'", "predictors": known}, 400)
                 return self._send_json(clinical.evaluate(self.state.clinical_rows, predictor))
             if path in ("/", "/index.html"):
                 return self._send_file(WEBAPP_DIR / "index.html", "text/html; charset=utf-8")
@@ -237,7 +265,9 @@ class _Handler(BaseHTTPRequestHandler):
                 source = self.headers.get("X-Source", "query")
                 method = self.headers.get("X-Method", integration.DEFAULT_METHOD)
                 mode = self.headers.get("X-Mode", integration.DEFAULT_MODE)
-                return self._send_json(self.state.project_csv(text, source=source, method=method, mode=mode))
+                orientation = self.headers.get("X-Orientation", "cells_as_rows")
+                return self._send_json(self.state.project_csv(text, source=source, method=method, mode=mode,
+                                                               orientation=orientation))
             if path == "/api/agent/config":
                 data = json.loads(body or b"{}")
                 provider = (data.get("provider") or "").strip().lower()
@@ -275,6 +305,8 @@ class _Handler(BaseHTTPRequestHandler):
     def _config_payload(self) -> dict:
         return {
             "project": self.state.project_name,
+            "synthetic": bool(self.state.config.reference.synthetic),
+            "layout": self.state.config.reference.layout,
             "axes": axis_names(),
             "categorical": [f for f in CATEGORICAL_FIELDS],
             "pathways": list(self.state.gene_sets.keys()),

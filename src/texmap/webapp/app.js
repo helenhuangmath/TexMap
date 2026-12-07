@@ -157,7 +157,8 @@ function renderCxgResults(results) {
     const li = document.createElement("li");
     const cells = r.cell_count ? `${Number(r.cell_count).toLocaleString()} cells · ` : "";
     const paper = r.paper_url ? ` · <a href="${r.paper_url}" target="_blank" rel="noopener">Paper</a>` : "";
-    li.innerHTML = `<div class="t">${escapeHtml(r.title)}</div>` +
+    const tag = r.example ? " <em>(example pointer, not a verified search result)</em>" : "";
+    li.innerHTML = `<div class="t">${escapeHtml(r.title)}${tag}</div>` +
       `<div class="m">${cells}${escapeHtml(r.organism || "")} · ${escapeHtml(r.tissue || "")} · ${escapeHtml(r.disease || "")}</div>` +
       `<a href="${r.explorer_url}" target="_blank" rel="noopener">Open in CELLxGENE →</a>${paper}`;
     ul.appendChild(li);
@@ -214,7 +215,7 @@ async function wireIntegration() {
   const ms = document.getElementById("methodSelect");
   for (const m of data.methods) {
     const o = document.createElement("option"); o.value = m.key;
-    o.textContent = m.label + (m.available ? "" : (m.requires ? `  (install ${m.requires})` : ""));
+    o.textContent = m.label + (m.implemented ? "" : "  (planned)");
     ms.appendChild(o);
   }
   ms.value = data.default_method;
@@ -236,8 +237,8 @@ function renderTexApi() {
   const ep = [
     ["GET", "/api/atlas", "reference cells: coords, axes, metadata, marker expression"],
     ["GET", "/api/config", "project name, axes, pathways, agent backend"],
-    ["POST", "/api/project", "body = counts CSV; headers X-Method, X-Mode → projection"],
-    ["GET", "/api/methods", "integration methods + query modes (with availability)"],
+    ["POST", "/api/project", "body = counts CSV (cells as rows); headers X-Method, X-Mode, X-Orientation → projection"],
+    ["GET", "/api/methods", "integration methods (implemented or planned) + query modes"],
     ["GET", "/api/regulatory?gene=", "TF→target regulatory network (or a gene's sub-network)"],
     ["GET", "/api/accuracy", "cell-state projection accuracy (leave-one-out)"],
     ["GET", "/api/clinical?predictor=", "AUROC / concordance index / hazard ratio"],
@@ -247,7 +248,7 @@ function renderTexApi() {
   ];
   let rows = ep.map(([m, p, d]) => `<tr><td><code>${m}</code></td><td><code>${p}</code></td><td>${d}</td></tr>`).join("");
   const py = `# Python — in-process (no server)\nfrom texmap import TexMap\ntm = TexMap.from_config("examples/tex_atlas/config.yaml")\ntm.project({"c1": {"PDCD1": 12, "TOX": 8, "TCF7": 0}})\ntm.regulators_of("TOX"); tm.clinical_benchmark(cohort, "Stemness")\n\n# Python — talk to this running server\nfrom texmap import TexAPIClient\napi = TexAPIClient("${base}")\napi.cellxgene_search("CD8 exhaustion melanoma")\napi.clinical(predictor="Exhaustion")`;
-  const curl = `curl "${base}/api/clinical?predictor=Exhaustion"\ncurl -X POST "${base}/api/project" -H "X-Method: scVI" --data-binary @counts.csv`;
+  const curl = `curl "${base}/api/clinical?predictor=Exhaustion"\ncurl -X POST "${base}/api/project" -H "X-Method: texmap_axis" --data-binary @counts.csv`;
   document.getElementById("apiBody").innerHTML =
     `<div class="api-doc"><p class="hint">TexMap is scriptable. Use the in-process Python API, the HTTP client, or raw REST — base URL <code>${base}</code>.</p>` +
     `<h4>REST endpoints</h4><table><tr><th>Method</th><th>Path</th><th>Returns</th></tr>${rows}</table>` +
@@ -270,16 +271,16 @@ function renderTexBench(b) {
   const card = (num, cap) => `<div class="card"><div class="num">${num == null ? "—" : num}</div><div class="cap">${cap}</div></div>`;
   let html = `<div class="bench-cards">` +
     card(b.n_reference_cells, "reference cells") +
-    card(b.projection_accuracy != null ? (b.projection_accuracy * 100).toFixed(1) + "%" : "—", "cell-state projection accuracy") +
+    card(b.projection_accuracy != null ? (b.projection_accuracy * 100).toFixed(1) + "%" : "—", "cell-state projection accuracy" + (b.synthetic ? " (synthetic demo atlas)" : "")) +
     card(clin.auroc, "ICB-response AUROC (Exhaustion)") +
     card(clin.hazard_ratio, "survival hazard ratio") +
     `</div>`;
-  html += `<table class="bench-table"><tr><th>Integration method</th><th>Backend</th><th>Status</th></tr>`;
+  html += `<table class="bench-table"><tr><th>Integration method</th><th>Library</th><th>Status</th></tr>`;
   for (const m of b.methods) {
     html += `<tr><td>${m.label}</td><td>${m.requires || "—"}</td>` +
-      `<td class="${m.available ? "yes" : "no"}">${m.available ? "available" : "not installed → axis-projection fallback"}</td></tr>`;
+      `<td class="${m.implemented ? "yes" : "no"}">${m.implemented ? "implemented" : "planned · runs axis projection"}</td></tr>`;
   }
-  html += `</table><p class="hint" style="max-width:640px">Query modes: integrate all · project query · label transfer · nearest Tex states · compare conditions. The axis-space engine runs today; heavy backends are adapters that activate when their library is installed.</p>`;
+  html += `</table><p class="hint" style="max-width:640px">Query modes: integrate all · project query · label transfer · nearest Tex states · compare conditions. Only the TexMap axis-space engine is implemented. The other methods are planned: selecting one runs the axis engine and the result says so.</p>`;
   document.getElementById("benchBody").innerHTML = html;
 }
 
@@ -293,7 +294,7 @@ function wireBenchmarks() {
     const r = await (await fetch("/api/accuracy")).json();
     out.innerHTML = `<b>Cell-state projection accuracy</b><div class="lab"><span>accuracy</span><span>${(r.accuracy*100).toFixed(1)}%</span></div>` +
       `<div class="lab"><span>macro-F1</span><span>${r.macro_f1}</span></div>` +
-      `<div class="lab" style="color:var(--muted)">${r.method}</div>`;
+      `<div class="lab" style="color:var(--muted)">${r.method}${state.config.synthetic ? " · synthetic demo atlas" : ""}</div>`;
   });
   document.getElementById("runClinical").addEventListener("click", async () => {
     const p = sel.value; out.textContent = `Running clinical benchmark on ${p}…`;
@@ -360,7 +361,7 @@ function renderNetwork(net, focusGene) {
     svg.appendChild(svgEl("circle", { cx: x, cy: y, r: n.is_tf ? 7 : 4,
       fill: colorForCategory(n.program), stroke: "#22272e", "stroke-width": n.is_tf ? 1.3 : 0.6 }));
     if (n.is_tf) {
-      const txt = svgEl("text", { x: x + 9, y: y + 4, "font-size": 12, fill: "#1c2127", "font-weight": 600 });
+      const txt = svgEl("text", { x: x + 11, y: y + 6, "font-size": 18, fill: "#1c2127", "font-weight": 600 });
       txt.textContent = n.gene; svg.appendChild(txt);
     }
   }
@@ -635,7 +636,8 @@ async function projectCSV(text) {
     state.query = data.cells;
     state.queryPathways = data.pathways;
     status.className = "status ok";
-    status.textContent = `Projected ${data.n_cells} cells (${data.mode}). ${data.note || ""}`;
+    const warn = (data.warnings || []).filter(w => w !== data.note).join(" ");
+    status.textContent = `Projected ${data.n_cells} cells (${data.mode}). ${data.note || ""}${warn ? " " + warn : ""}`;
     renderSummary(data.summary);
     document.getElementById("showQuery").checked = true; state.showQuery = true;
     computeGeneRange();

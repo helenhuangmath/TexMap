@@ -51,11 +51,8 @@ class TexMap:
     @classmethod
     def from_config(cls, config) -> "TexMap":
         config = config if isinstance(config, TexMapConfig) else load_config(config)
-        atlas = ReferenceAtlas.from_rows(
-            read_table(config.reference.embedding),
-            read_table(config.reference.metadata) if config.reference.metadata else [],
-            config.reference.label_column,
-        )
+        atlas = ReferenceAtlas.from_files(config.reference.embedding, config.reference.metadata,
+                                          config.reference.label_column)
         markers_path = Path(config.reference.embedding).parent / "reference_markers.csv"
         marker_expr = {}
         if markers_path.exists():
@@ -65,10 +62,12 @@ class TexMap:
 
     # ---- core operations ----
     def score_axes(self, expression: Matrix) -> Dict[str, Dict[str, float]]:
-        return score_tex_axes(expression)
+        """Score a normalized matrix on the Tex axes, on the reference scale when it is known."""
+        return score_tex_axes(expression, self.atlas.scaling)
 
-    def project(self, counts: Matrix, source: str = "query", k: int = 8) -> dict:
-        return project(counts, self.atlas, self.pathway_sets, source=source, k=k)
+    def project(self, counts: Matrix, source: str = "query", k: int = 8, scaling: str = "auto") -> dict:
+        """Project a matrix. `scaling`: "auto" | "reference" | "query" (see texmap.projection.project)."""
+        return project(counts, self.atlas, self.pathway_sets, source=source, k=k, scaling=scaling)
 
     def marker_expression(self, normalized: Matrix):
         return marker_expression(normalized, marker_panel())
@@ -123,6 +122,9 @@ class TexAPIClient:
 
     def project_csv(self, csv_text: str) -> dict:
         return self._post("/api/project", csv_text.encode("utf-8"), "text/csv")
+
+    def methods(self): return self._get("/api/methods")
+    def texbench(self): return self._get("/api/texbench")
 
     def agent(self, question: str) -> dict:
         return self._post("/api/agent", json.dumps({"question": question}).encode("utf-8"),

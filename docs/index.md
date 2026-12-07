@@ -17,9 +17,9 @@ into that shared space.
 - **Project** your own single-cell, bulk, or scATAC data into the shared coordinate system.
 - **Recover regulatory networks** (TF→target) grouped into exhaustion programs.
 - **Benchmark** cell-state projection accuracy and clinical associations (AUROC, C-index, hazard ratio).
-- **Choose integration methods** (scVI, scANVI, scGPT, Harmony, Seurat) with transparent fallback.
+- **Project with the axis-space engine**; scVI, scANVI, scGPT, Harmony and Seurat are planned and labelled as such.
 - **Query CELLxGENE** Discover for public datasets.
-- **Ask a tool-using AI agent** (Gemini / OpenAI) that drives the interface.
+- **Ask TexAgent**: rule-based by default, a tool-using agent when a Gemini / OpenAI key is set.
 - **Script everything** through TexAPI (Python + REST).
 
 ## Get started

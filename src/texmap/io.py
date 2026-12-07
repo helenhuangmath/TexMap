@@ -13,11 +13,18 @@ Table = dict[str, dict[str, str]]
 
 
 def read_counts(path: str | Path, fmt: str = "csv", gene_column: str | None = None) -> Matrix:
-    """Read a counts matrix with cells as rows and genes as columns."""
-    if gene_column:
-        raise ValueError("gene_column transposed input requires pandas; provide cells as rows for the core workflow.")
+    """Read a counts matrix.
+
+    Default layout: cells as rows, genes as columns (first column = cell id). With
+    `gene_column` set, the file is genes as rows: that column holds the gene names and every
+    other column is one cell.
+    """
     path = Path(path)
+    if not path.exists():
+        raise FileNotFoundError(f"Counts file not found: {path}")
     delimiter = "," if fmt == "csv" else "\t"
+    if gene_column:
+        return _read_counts_genes_as_rows(path, delimiter, gene_column)
     with path.open("r", encoding="utf-8", newline="") as handle:
         reader = csv.DictReader(handle, delimiter=delimiter)
         if not reader.fieldnames:
@@ -31,6 +38,31 @@ def read_counts(path: str | Path, fmt: str = "csv", gene_column: str | None = No
                 for gene in reader.fieldnames[1:]
             }
     return matrix
+
+
+def _read_counts_genes_as_rows(path: Path, delimiter: str, gene_column: str) -> Matrix:
+    with path.open("r", encoding="utf-8", newline="") as handle:
+        reader = csv.DictReader(handle, delimiter=delimiter)
+        fields = reader.fieldnames or []
+        if gene_column not in fields:
+            raise ValueError(f"gene_column '{gene_column}' is not a column of {path.name} "
+                             f"(columns start with: {', '.join(fields[:5])}).")
+        cells = [f for f in fields if f != gene_column]
+        matrix: Matrix = {cell: {} for cell in cells}
+        for row in reader:
+            gene = str(row[gene_column])
+            for cell in cells:
+                matrix[cell][gene] = _float(row.get(cell, "0"))
+    return matrix
+
+
+def transpose(matrix: Matrix) -> Matrix:
+    """Swap rows and columns (genes-as-rows <-> cells-as-rows)."""
+    out: Matrix = {}
+    for row_name, values in matrix.items():
+        for col_name, value in values.items():
+            out.setdefault(col_name, {})[row_name] = value
+    return out
 
 
 def read_metadata(path: str | Path | None) -> Table:

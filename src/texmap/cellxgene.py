@@ -1,19 +1,21 @@
 """Query CZ CELLxGENE Discover for public single-cell datasets.
 
-This connects TexMap to the broader open-science ecosystem (note.txt: "query cellxgene
-... fit for the scope of OS4Science"). It searches the public CZ CELLxGENE Discover
+This connects TexMap to the broader open-science ecosystem. It searches the public CZ CELLxGENE Discover
 Curation API for exhaustion-relevant datasets and returns deep links into the cellxgene
 Explorer, so a user can find a reference dataset, open it in cellxgene, and bring it back
 into the TexMap coordinate system.
 
-It calls the live API when the network is reachable and falls back to a curated catalog of
-landmark CD8 T-cell exhaustion studies when offline, so the feature is always usable.
+It calls the live API when the network is reachable. When it is not (or the search has no
+hit) it returns a short list of example pointers that are flagged `example: True,
+verified: False`; they are suggestions to start from, not search results.
 """
 from __future__ import annotations
 
 import json
 import urllib.request
 from typing import List, Optional
+
+from texmap._version import __version__
 
 DISCOVER_DATASETS_API = "https://api.cellxgene.cziscience.com/curation/v1/datasets"
 EXPLORER_URL = "https://cellxgene.cziscience.com/e/{dataset_id}.cxg/"
@@ -22,38 +24,40 @@ DISCOVER_SITE = "https://cellxgene.cziscience.com/"
 # Default search emphasis when the user does not type a query.
 DEFAULT_TERMS = ["exhaust", "cd8", "t cell", "tumor", "tils", "chronic", "lcmv", "car"]
 
-# Curated, honestly-labelled pointers to landmark exhaustion datasets/atlases that live on
-# CELLxGENE Discover. Used offline; the live API supersedes these when reachable. We link to
-# the DOI and the Discover site rather than fabricating dataset UUIDs.
+# Example pointers shown when the live CELLxGENE Discover API cannot be reached or has no hit.
+# They are NOT search results and have NOT been checked against Discover: each entry is a
+# description of a kind of exhaustion dataset with a DOI to start from, and is returned with
+# `example: True, verified: False`. No cell counts or dataset ids are given.
+EXAMPLE_SOURCE = "example pointers (offline, unverified)"
 CURATED_CATALOG = [
     {
         "title": "Pan-cancer single-cell landscape of tumor-infiltrating T cells (Zheng et al., Science 2021)",
         "organism": "Homo sapiens", "tissue": "pan-cancer", "disease": "cancer",
-        "assay": "scRNA-seq", "cell_count": 397810,
+        "assay": "scRNA-seq",
         "doi": "https://doi.org/10.1126/science.abe6474",
     },
     {
         "title": "Defining T cell states associated with response to checkpoint immunotherapy in melanoma (Sade-Feldman et al., Cell 2018)",
         "organism": "Homo sapiens", "tissue": "melanoma", "disease": "melanoma",
-        "assay": "scRNA-seq", "cell_count": 16291,
+        "assay": "scRNA-seq",
         "doi": "https://doi.org/10.1016/j.cell.2018.10.038",
     },
     {
         "title": "Chronic viral infection CD8 T-cell exhaustion atlas (LCMV)",
         "organism": "Mus musculus", "tissue": "spleen", "disease": "chronic infection",
-        "assay": "scRNA-seq / scATAC-seq", "cell_count": 40000,
+        "assay": "scRNA-seq / scATAC-seq",
         "doi": "https://doi.org/10.1016/j.immuni.2019.11.002",
     },
     {
         "title": "TCF1+ progenitor exhausted CD8 T cells (Tpex) program",
         "organism": "Mus musculus", "tissue": "tumor", "disease": "cancer",
-        "assay": "scRNA-seq", "cell_count": 25000,
+        "assay": "scRNA-seq",
         "doi": "https://doi.org/10.1038/s41586-019-1325-x",
     },
     {
         "title": "CAR-T cell dysfunction and exhaustion in relapse",
         "organism": "Homo sapiens", "tissue": "blood", "disease": "leukemia",
-        "assay": "scRNA-seq", "cell_count": 32000,
+        "assay": "scRNA-seq",
         "doi": "https://doi.org/10.1038/s41591-018-0010-1",
     },
 ]
@@ -68,12 +72,12 @@ def search_datasets(query: str = "", organism: Optional[str] = None,
         matched = _filter(datasets, terms, organism)
         source = "live (CELLxGENE Discover)"
         if not matched:
-            # query had no hits in live index; still show curated suggestions
+            # no hit in the live index: return the flagged example pointers instead
             matched = _filter(_normalise_curated(), terms, organism) or _normalise_curated()
-            source = "live (no exact match) + curated"
+            source = "live (no match) + " + EXAMPLE_SOURCE
     except Exception as exc:  # offline / API error
         matched = _filter(_normalise_curated(), terms, organism) or _normalise_curated()
-        source = f"curated offline catalog ({type(exc).__name__})"
+        source = f"{EXAMPLE_SOURCE}; live search failed: {type(exc).__name__}"
 
     return {
         "query": query,
@@ -85,7 +89,7 @@ def search_datasets(query: str = "", organism: Optional[str] = None,
 
 
 def _fetch_live(timeout: float) -> List[dict]:
-    req = urllib.request.Request(DISCOVER_DATASETS_API, headers={"User-Agent": "TexMap/0.1"})
+    req = urllib.request.Request(DISCOVER_DATASETS_API, headers={"User-Agent": f"TexMap/{__version__}"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         raw = json.loads(resp.read().decode("utf-8"))
     out = []
@@ -124,9 +128,10 @@ def _h5ad_url(assets) -> Optional[str]:
 def _normalise_curated() -> List[dict]:
     out = []
     for c in CURATED_CATALOG:
-        # curated entries: link "Open in CELLxGENE" to Discover (search there), keep the paper too
-        out.append({**c, "dataset_id": None, "cell_type": "CD8 T cell, exhausted",
-                    "explorer_url": DISCOVER_SITE, "paper_url": c["doi"], "h5ad_url": None})
+        # example pointers: link to the Discover site (search there) and to the DOI; flagged as unverified
+        out.append({**c, "dataset_id": None, "cell_type": "CD8 T cell, exhausted", "cell_count": None,
+                    "explorer_url": DISCOVER_SITE, "paper_url": c["doi"], "h5ad_url": None,
+                    "example": True, "verified": False})
     return out
 
 

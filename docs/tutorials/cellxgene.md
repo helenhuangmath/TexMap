@@ -23,8 +23,10 @@ curl "http://127.0.0.1:8000/api/cellxgene/search?q=CD8%20exhaustion%20melanoma"
 ```
 
 !!! note
-    The live CZ Discover API is queried when reachable; offline, a curated catalog of landmark
-    CD8-exhaustion studies is returned so the feature always works.
+    The live CZ Discover API is queried when reachable. When it is not, or the search has no
+    hit, a short list of **example pointers** is returned instead. They are flagged
+    `example: true, verified: false` and marked in the UI: they are suggestions to start from,
+    not search results, and their DOIs have not been checked against Discover.
 
 ## From discovery to projection
 

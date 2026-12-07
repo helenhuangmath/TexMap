@@ -1,0 +1,197 @@
+cell,sample,CellType_original,expected_label
+heldout_Giles2022|AGAAGCGCAGAGGACT-1_1,Naive,Naive,Naive
+heldout_Giles2022|AGAAGTATCGGTGTTA-1_1,Naive,Naive,Naive
+heldout_Giles2022|ATCGCCTTCTGCCTCA-1_1,Naive,Naive,Naive
+heldout_Giles2022|CATGCGGTCTATACGG-1_1,Naive,Naive,Naive
+heldout_Giles2022|CCATAAGTCGTAACCA-1_1,Naive,Naive,Naive
+heldout_Giles2022|CGAAGTTCACGACCTG-1_1,Naive,Naive,Naive
+heldout_Giles2022|CGAGAAGAGGACAGCT-1_1,Naive,Naive,Naive
+heldout_Giles2022|CTACCTGGTTTCGACA-1_1,Naive,Naive,Naive
+heldout_Giles2022|CTCACTGTCACATTGG-1_1,Naive,Naive,Naive
+heldout_Giles2022|CTGGCAGCAGGGAATC-1_1,Naive,Naive,Naive
+heldout_Giles2022|GAACTGTAGTAACGAT-1_1,Naive,Naive,Naive
+heldout_Giles2022|GACAGCCGTTCCGTTC-1_1,Naive,Naive,Naive
+heldout_Giles2022|GAGTGAGCAGACCGCT-1_1,Naive,Naive,Naive
+heldout_Giles2022|GCGTGCAAGCTGAAGC-1_1,Naive,Naive,Naive
+heldout_Giles2022|GCTGAATCACCCTTGT-1_1,Naive,Naive,Naive
+heldout_Giles2022|GGCAGTCCAAGGTCAG-1_1,Naive,Naive,Naive
+heldout_Giles2022|GGGACCTTCTGCCTCA-1_1,Naive,Naive,Naive
+heldout_Giles2022|GGGCTCATCGCTTACC-1_1,Naive,Naive,Naive
+heldout_Giles2022|GGTCACGAGCCGATTT-1_1,Naive,Naive,Naive
+heldout_Giles2022|GGTGTCGCACAGAAGC-1_1,Naive,Naive,Naive
+heldout_Giles2022|GTAACACGTAGTCACT-1_1,Naive,Naive,Naive
+heldout_Giles2022|GTGCTTCAGGTGTGAC-1_1,Naive,Naive,Naive
+heldout_Giles2022|TCTACATAGGTAGTAT-1_1,Naive,Naive,Naive
+heldout_Giles2022|TGACGCGGTGTATCCA-1_1,Naive,Naive,Naive
+heldout_Giles2022|TGATCTTTCGGCTCTT-1_1,Naive,Naive,Naive
+heldout_Giles2022|TGTTCTAAGGATATAC-1_1,Naive,Naive,Naive
+heldout_Giles2022|TTGTGTTGTAACACGG-1_1,Naive,Naive,Naive
+heldout_Giles2022|TTTATGCAGCACCAGA-1_1,Naive,Naive,Naive
+heldout_Giles2022|AAACCCAGTTGGGATG-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|AATCACGCAGGGTTGA-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|AATGGAATCCCATAAG-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|ACCTGAATCGTAACAC-1_2,Arm_d8,Trans II,Tmem_transitional
+heldout_Giles2022|AGGGTCCAGTGAGTTA-1_2,Arm_d8,ISG,ISG
+heldout_Giles2022|AGGGTTTTCTGATGGT-1_2,Arm_d8,CTL,CTL
+heldout_Giles2022|AGTGTTGGTGATGAAT-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|ATCGTAGTCAGCGCGT-1_2,Arm_d8,Exh-KLR,Tex_klr
+heldout_Giles2022|ATCGTCCGTCTACACA-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|CACAGGCTCACGGAGA-1_2,Arm_d8,CTL,CTL
+heldout_Giles2022|CATCGCTGTTGAATCC-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|CGGGTCAAGTTGCATC-1_2,Arm_d8,Trans II,Tmem_transitional
+heldout_Giles2022|CTACATTTCATAGGCT-1_2,Arm_d8,CTL,CTL
+heldout_Giles2022|CTCCACACAATGAGCG-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|CTCGAGGCATAGAATG-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|GAGACTTCATATCTGG-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|GCACATATCGTTCAGA-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|GCTTTCGAGTCCCGGT-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|GGTTCTCGTACAAGTA-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|GTCATTTAGGGCAATC-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|GTCCCATAGTAGGATT-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|GTGTGATTCCATCACC-1_2,Arm_d8,Prolif I,Prolif
+heldout_Giles2022|GTTACCCAGTAAACGT-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|TAACTTCCACACTGGC-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|TCACGGGTCGCGGACT-1_2,Arm_d8,CTL,CTL
+heldout_Giles2022|TGGATCAGTTATCCAG-1_2,Arm_d8,Prolif II,Prolif
+heldout_Giles2022|TGTGAGTTCTTACGGA-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|TTCGGTCGTTTGAACC-1_2,Arm_d8,Eff,Teff
+heldout_Giles2022|AAAGAACTCCTGTACC-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|ACATGCATCCTACGGG-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|ACCCTTGAGTCATGAA-1_3,Arm_d15,Trans I,Tmem_transitional
+heldout_Giles2022|ACGATCATCCAAATGC-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|AGATCGTTCATCCCGT-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|AGGTTACCAGAGCCCT-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|CAATGACCAACCGACC-1_3,Arm_d15,Exh-KLR,Tex_klr
+heldout_Giles2022|CAGGCCACAGCGTTTA-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|CTCGAGGCATCGCTCT-1_3,Arm_d15,Trans CTL,Tmem_transitional_ctl
+heldout_Giles2022|CTTCTCTAGAGTCTTC-1_3,Arm_d15,Trans I,Tmem_transitional
+heldout_Giles2022|GGGACAAAGAGTATAC-1_3,Arm_d15,Trans CTL,Tmem_transitional_ctl
+heldout_Giles2022|GGGCGTTCAGGAATAT-1_3,Arm_d15,Trans CTL,Tmem_transitional_ctl
+heldout_Giles2022|GTCGTTCCAGAATGTA-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|TCATATCAGTGCAACG-1_3,Arm_d15,Trans I,Tmem_transitional
+heldout_Giles2022|TCATGAGGTACTGCCG-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|TCATTTGGTACACGCC-1_3,Arm_d15,Trans CTL,Tmem_transitional_ctl
+heldout_Giles2022|TCCCACAAGTCATGGG-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|TCCGGGATCTGCCTGT-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|TCGGATAAGCCAGAGT-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|TCGTCCAGTTGGAGAC-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|TCTACATTCTCTATGT-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|TCTCACGTCGTCCTCA-1_3,Arm_d15,Trans I,Tmem_transitional
+heldout_Giles2022|TGATGGTTCCGCGATG-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|TGGATCAAGGTGTGAC-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|TGGGCGTGTACTCCGG-1_3,Arm_d15,Trans I,Tmem_transitional
+heldout_Giles2022|TGTTCTAGTAGACAAT-1_3,Arm_d15,Trans I,Tmem_transitional
+heldout_Giles2022|TTACTGTAGATGGCAC-1_3,Arm_d15,Trans I,Tmem_transitional
+heldout_Giles2022|TTGTTTGCACTCTCGT-1_3,Arm_d15,Trans II,Tmem_transitional
+heldout_Giles2022|AAAGTGAAGTGCTACT-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|AATCGACCAAAGCACG-1_4,Arm_d30,Trans II,Tmem_transitional
+heldout_Giles2022|ACATTTCCAAATCGGG-1_4,Arm_d30,Trans I,Tmem_transitional
+heldout_Giles2022|ACCCAAACAGAACTTC-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|ACGCACGCATGACAAA-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|ACTTATCAGCAACAAT-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|AGAAGCGTCGGAGATG-1_4,Arm_d30,Trans CTL,Tmem_transitional_ctl
+heldout_Giles2022|AGCCACGAGCAGAAAG-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|AGTACTGCAGCGTGCT-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|ATGGAGGTCGGTTAGT-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|CAAGAGGAGGTCCAGA-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|CACTTCGAGTGAATAC-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|CCCGGAAAGCGATGGT-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|GATGACTAGGTCGCCT-1_4,Arm_d30,Trans CTL,Tmem_transitional_ctl
+heldout_Giles2022|GATGAGGCAGGACTAG-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|GATGGAGCAACTGTGT-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|GCGGAAACATAGAATG-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|GGGAGATTCTCATGCC-1_4,Arm_d30,Trans II,Tmem_transitional
+heldout_Giles2022|GTCACGGTCAACCTCC-1_4,Arm_d30,Trans II,Tmem_transitional
+heldout_Giles2022|GTCGTAATCTTCTTCC-1_4,Arm_d30,Trans II,Tmem_transitional
+heldout_Giles2022|GTCTACCAGGTAAGAG-1_4,Arm_d30,Trans CTL,Tmem_transitional_ctl
+heldout_Giles2022|GTTCTATGTGCCGAAA-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|TACCTGCAGCTGAAGC-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|TGGAGAGGTCTGGTTA-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|TTCACGCAGCAATAAC-1_4,Arm_d30,Trans I,Tmem_transitional
+heldout_Giles2022|TTCTAGTTCGCTTGCT-1_4,Arm_d30,Trans II,Tmem_transitional
+heldout_Giles2022|TTGTTGTCAGCTGAGA-1_4,Arm_d30,Mem,Tmem
+heldout_Giles2022|TTTCCTCGTGGCTACC-1_4,Arm_d30,Trans II,Tmem_transitional
+heldout_Giles2022|AAGACTCTCTAGCCTC-1_5,Cl13_d8,Eff-like,Teff_like
+heldout_Giles2022|AATGACCTCAACGTGT-1_5,Cl13_d8,Eff-like,Teff_like
+heldout_Giles2022|AGAGCCCAGTAGGTTA-1_5,Cl13_d8,Eff-like,Teff_like
+heldout_Giles2022|AGCCACGGTCAATCTG-1_5,Cl13_d8,Prolif II,Prolif
+heldout_Giles2022|AGGGCTCCATAGCTGT-1_5,Cl13_d8,Prolif II,Prolif
+heldout_Giles2022|AGTTCGATCCAAATGC-1_5,Cl13_d8,Eff-like,Teff_like
+heldout_Giles2022|CACACAAGTCGAGCTC-1_5,Cl13_d8,Exh-KLR,Tex_klr
+heldout_Giles2022|CAGATCAAGGAGCAAA-1_5,Cl13_d8,Prolif II,Prolif
+heldout_Giles2022|CAGGCCAGTATGTCTG-1_5,Cl13_d8,Exh-Pre,Tex_precursor
+heldout_Giles2022|CATACCCTCGCGAAGA-1_5,Cl13_d8,Eff-like,Teff_like
+heldout_Giles2022|CATAGACCAGGTGTTT-1_5,Cl13_d8,Eff-like,Teff_like
+heldout_Giles2022|CATCAAGAGGACAAGA-1_5,Cl13_d8,ISG,ISG
+heldout_Giles2022|CCGGTGATCGCAATTG-1_5,Cl13_d8,Exh-Pre,Tex_precursor
+heldout_Giles2022|CGTAAGTAGGTCGCCT-1_5,Cl13_d8,Exh-Pre,Tex_precursor
+heldout_Giles2022|CTCAAGAAGCATCGAG-1_5,Cl13_d8,Eff-like,Teff_like
+heldout_Giles2022|GACCAATCAGTGGCTC-1_5,Cl13_d8,Prolif II,Prolif
+heldout_Giles2022|GAGTGTTGTGTGTGGA-1_5,Cl13_d8,Prolif I,Prolif
+heldout_Giles2022|GCACGGTGTCGCTGCA-1_5,Cl13_d8,Prolif II,Prolif
+heldout_Giles2022|GCGTGCAGTCAATCTG-1_5,Cl13_d8,Prolif II,Prolif
+heldout_Giles2022|GCTTGGGCATCAGCAT-1_5,Cl13_d8,Eff-like,Teff_like
+heldout_Giles2022|GGGTGAATCTCGGCTT-1_5,Cl13_d8,Exh-Pre,Tex_precursor
+heldout_Giles2022|TAGACCAGTGCCCAGT-1_5,Cl13_d8,Exh-Pre,Tex_precursor
+heldout_Giles2022|TCACGCTGTTACCTGA-1_5,Cl13_d8,Prolif II,Prolif
+heldout_Giles2022|TGGAACTAGGCCACCT-1_5,Cl13_d8,Exh-Pre,Tex_precursor
+heldout_Giles2022|TGGGATTGTCCACACG-1_5,Cl13_d8,Prolif I,Prolif
+heldout_Giles2022|TGTTCATCAGGGAGAG-1_5,Cl13_d8,Exh-Pre,Tex_precursor
+heldout_Giles2022|TTAGTCTAGCCTGCCA-1_5,Cl13_d8,Prolif II,Prolif
+heldout_Giles2022|TTCTTCCTCATATGGC-1_5,Cl13_d8,Eff-like,Teff_like
+heldout_Giles2022|AAACGCTGTGCCGGTT-1_6,Cl13_d15,Exh-Int,Tex_intermediate
+heldout_Giles2022|ACTTATCCAGGCGAAT-1_6,Cl13_d15,Exh-Prog,Tex_progenitor
+heldout_Giles2022|AGACAGGCAGAACATA-1_6,Cl13_d15,Exh-Int,Tex_intermediate
+heldout_Giles2022|AGGAATACAGCACCCA-1_6,Cl13_d15,Exh-Int,Tex_intermediate
+heldout_Giles2022|CCAAGCGCAGACAAGC-1_6,Cl13_d15,Eff-like,Teff_like
+heldout_Giles2022|CCCTCTCAGCTATCCA-1_6,Cl13_d15,Exh-Prog,Tex_progenitor
+heldout_Giles2022|CGCCATTCAGGTTCGC-1_6,Cl13_d15,Exh-Int,Tex_intermediate
+heldout_Giles2022|CGTGCTTCACTCCTTG-1_6,Cl13_d15,Exh-Prog,Tex_progenitor
+heldout_Giles2022|CTCATGCTCTTCCACG-1_6,Cl13_d15,ISG,ISG
+heldout_Giles2022|CTCCAACCATCTTTCA-1_6,Cl13_d15,Exh-Int,Tex_intermediate
+heldout_Giles2022|CTTCAATTCTCTTGCG-1_6,Cl13_d15,Prolif II,Prolif
+heldout_Giles2022|CTTTCGGTCCAGTTCC-1_6,Cl13_d15,Exh-Int,Tex_intermediate
+heldout_Giles2022|GAAGGACAGATACTGA-1_6,Cl13_d15,Exh-Int,Tex_intermediate
+heldout_Giles2022|GAGAGGTTCCATACAG-1_6,Cl13_d15,Eff-like,Teff_like
+heldout_Giles2022|GAGATGGCAGCTAACT-1_6,Cl13_d15,Exh-Prog,Tex_progenitor
+heldout_Giles2022|GTGGTTATCAAGTAAG-1_6,Cl13_d15,Exh-Term,Tex_terminal
+heldout_Giles2022|TAATTCCGTGCAATGG-1_6,Cl13_d15,Exh-Int,Tex_intermediate
+heldout_Giles2022|TACCTGCAGCAACTTC-1_6,Cl13_d15,Exh-Prog,Tex_progenitor
+heldout_Giles2022|TCACATTGTTGCTTGA-1_6,Cl13_d15,Exh-Int,Tex_intermediate
+heldout_Giles2022|TCCACCAAGAGCTTTC-1_6,Cl13_d15,Exh-HSP,Tex_stress
+heldout_Giles2022|TCCGAAATCCTTCACG-1_6,Cl13_d15,Exh-HSP,Tex_stress
+heldout_Giles2022|TCTATACAGAGAGCAA-1_6,Cl13_d15,Exh-HSP,Tex_stress
+heldout_Giles2022|TGACAGTCAGCATACT-1_6,Cl13_d15,Exh-HSP,Tex_stress
+heldout_Giles2022|TGAGCGCAGTTGGAAT-1_6,Cl13_d15,Exh-Prog,Tex_progenitor
+heldout_Giles2022|TGTGCGGAGCGACAGT-1_6,Cl13_d15,Exh-HSP,Tex_stress
+heldout_Giles2022|TTCCGGTTCCGTGGGT-1_6,Cl13_d15,Exh-Int,Tex_intermediate
+heldout_Giles2022|TTGCATTGTCCGGATC-1_6,Cl13_d15,Exh-KLR,Tex_klr
+heldout_Giles2022|TTGCCTGAGAGGTCGT-1_6,Cl13_d15,Exh-KLR,Tex_klr
+heldout_Giles2022|AAGCATCTCACCGCTT-1_7,Cl13_d30,Exh-TermGzma,Tex_terminal
+heldout_Giles2022|AGGTCATGTGACATCT-1_7,Cl13_d30,Exh-Term,Tex_terminal
+heldout_Giles2022|CAAAGAACACGACGAA-1_7,Cl13_d30,Exh-HSP,Tex_stress
+heldout_Giles2022|CACGGGTTCATCGCCT-1_7,Cl13_d30,Exh-Int,Tex_intermediate
+heldout_Giles2022|CATACTTAGGCGAACT-1_7,Cl13_d30,Exh-Int,Tex_intermediate
+heldout_Giles2022|CATCGCTTCCGGGACT-1_7,Cl13_d30,Exh-HSP,Tex_stress
+heldout_Giles2022|CCGGTAGCAACTTGCA-1_7,Cl13_d30,Exh-TermGzma,Tex_terminal
+heldout_Giles2022|CCGGTAGTCCAAATGC-1_7,Cl13_d30,Exh-KLR,Tex_klr
+heldout_Giles2022|CGGGTGTTCTTTGCGC-1_7,Cl13_d30,Exh-Term,Tex_terminal
+heldout_Giles2022|CTGCCTAAGATAACGT-1_7,Cl13_d30,Exh-KLR,Tex_klr
+heldout_Giles2022|CTGGCAGTCATTACCT-1_7,Cl13_d30,Exh-Term,Tex_terminal
+heldout_Giles2022|CTGTGAACAGGGCTTC-1_7,Cl13_d30,Exh-KLR,Tex_klr
+heldout_Giles2022|GAAGAATTCATTATCC-1_7,Cl13_d30,Exh-Term,Tex_terminal
+heldout_Giles2022|GAGAGGTTCCGAAGGA-1_7,Cl13_d30,Exh-Term,Tex_terminal
+heldout_Giles2022|GCAACATCATATGGCT-1_7,Cl13_d30,Exh-Int,Tex_intermediate
+heldout_Giles2022|GCTACAATCATCGACA-1_7,Cl13_d30,Exh-Int,Tex_intermediate
+heldout_Giles2022|GGACGTCTCACCGGGT-1_7,Cl13_d30,Exh-KLR,Tex_klr
+heldout_Giles2022|GTGCTGGAGAGTTGTA-1_7,Cl13_d30,Exh-Int,Tex_intermediate
+heldout_Giles2022|GTGCTTCTCGTGGAAG-1_7,Cl13_d30,Exh-TermGzma,Tex_terminal
+heldout_Giles2022|TACCGAAGTACCCGCA-1_7,Cl13_d30,Exh-KLR,Tex_klr
+heldout_Giles2022|TATACCTCACTAGTAC-1_7,Cl13_d30,Exh-Prog,Tex_progenitor
+heldout_Giles2022|TATACCTGTACCGCGT-1_7,Cl13_d30,Exh-Prog,Tex_progenitor
+heldout_Giles2022|TGAATCGAGATCCCAT-1_7,Cl13_d30,Exh-Int,Tex_intermediate
+heldout_Giles2022|TGCGACGCACATAGCT-1_7,Cl13_d30,Exh-Term,Tex_terminal
+heldout_Giles2022|TGCTCGTCAATGAGCG-1_7,Cl13_d30,Exh-Term,Tex_terminal
+heldout_Giles2022|TGGGAAGAGAAGCGGG-1_7,Cl13_d30,Exh-Prog,Tex_progenitor
+heldout_Giles2022|TTACGCCTCTGCGGCA-1_7,Cl13_d30,Exh-Term,Tex_terminal
+heldout_Giles2022|TTCACCGAGACATGCG-1_7,Cl13_d30,Exh-Int,Tex_intermediate
