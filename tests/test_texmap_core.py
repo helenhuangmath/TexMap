@@ -259,8 +259,10 @@ class IntegrationEngineTest(unittest.TestCase):
         keys = [m["key"] for m in p["methods"]]
         for k in ("scVI", "scANVI", "scgpt_zeroshot", "scgpt_finetune", "harmony", "seurat", "texmap_axis"):
             self.assertIn(k, keys)
-        self.assertEqual(p["default_method"], "scVI")
-        self.assertTrue(next(m for m in p["methods"] if m["key"] == "texmap_axis")["available"])
+        # only the axis engine is implemented, so it is the default; the rest are planned
+        self.assertEqual(p["default_method"], "texmap_axis")
+        self.assertTrue(next(m for m in p["methods"] if m["key"] == "texmap_axis")["implemented"])
+        self.assertFalse(next(m for m in p["methods"] if m["key"] == "scVI")["implemented"])
 
     def test_query_modes_run(self):
         from texmap import integration
@@ -276,9 +278,11 @@ class IntegrationEngineTest(unittest.TestCase):
                               ("compare_conditions", "comparison")]:
                 res = integration.run(mode, "scVI", counts, atlas, out / "tex_pathways.tsv")
                 self.assertIn(key, res)
-                # the axis-space engine always does the actual mapping (heavy backends are adapters)
+                # the axis-space engine does the mapping and the result never claims otherwise
                 self.assertTrue(res["engine"].startswith("texmap-axis-projection"))
-                self.assertIn(res["method_used"], ("scVI", "texmap_axis"))
+                self.assertEqual(res["method_used"], "texmap_axis")
+                self.assertEqual(res["method_requested"], "scVI")
+                self.assertFalse(res["implemented"])
 
 
 class TexBenchServerTest(unittest.TestCase):

@@ -26,12 +26,13 @@ Log-normalized expression matrix restricted to selected variable genes.
 
 ## tables/query_embedding.csv
 
-Two-dimensional query embedding.
+Two summary coordinates of the query on its own. They are not principal components (the column
+names are historical) and are not used to place cells on the reference.
 
 | Column | Description |
 | --- | --- |
-| `PC1` | First query coordinate. |
-| `PC2` | Second query coordinate. |
+| `PC1` | Mean log-expression over the first half of the highly variable genes. |
+| `PC2` | Mean log-expression over the second half of the highly variable genes. |
 
 ## tables/integrated_embedding.csv
 
@@ -39,12 +40,14 @@ Combined reference and query coordinates for visualization.
 
 | Column | Description |
 | --- | --- |
-| `UMAP1` | Horizontal map coordinate. |
-| `UMAP2` | Vertical map coordinate. |
+| `UMAP1` | Horizontal map coordinate. A UMAP only when the reference supplies one (`reference.layout: user_embedding`); otherwise the Tex-axis layout. |
+| `UMAP2` | Vertical map coordinate (same note). |
 | `source` | `reference` or `query`. |
-| `predicted_label` | Optional nearest-reference label assigned to query cells. |
+| `predicted_label` | Label transferred to a query cell by kNN in Tex-axis space (the same engine as the web explorer); `unassigned` when the cell has no marker signal. |
+| `projection_confidence` | Share of the neighbour vote won by the predicted label. |
+| axis columns, `tex_state` | The six Tex axes on the reference scale, and the derived state. |
 
-When optional multimodal inputs are enabled, additional rows may use sources such as `scATAC_query` and `bulkRNA_query`. These rows can also include `matched_scRNA_cell`, `shared_features`, `projection_distance`, `projection_confidence`, and `projection_method`.
+When optional multimodal inputs are enabled, additional rows may use sources such as `scATAC_query` and `bulkRNA_query`. These rows also include `matched_reference_cell` (the nearest reference cell), `shared_features` (marker genes found), `projection_confidence`, and `projection_method`.
 
 ## tables/pathway_scores.csv
 

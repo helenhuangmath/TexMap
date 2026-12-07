@@ -6,7 +6,7 @@ An open-source reference atlas and computational framework for projection, inter
 <p align="center">
   <img alt="Python" src="https://img.shields.io/badge/python-3.9%2B-blue">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-green">
-  <img alt="Tests" src="https://img.shields.io/badge/tests-31%20passing-brightgreen">
+  <img alt="Tests" src="https://img.shields.io/badge/tests-55%20passing-brightgreen">
   <img alt="Dependencies" src="https://img.shields.io/badge/core-zero%20dependencies-orange">
   <img alt="Status" src="https://img.shields.io/badge/status-alpha-yellow">
   <a href="docs/tutorials/index.md"><img alt="Docs" src="https://img.shields.io/badge/docs-tutorials-8A2BE2"></a>
@@ -14,7 +14,8 @@ An open-source reference atlas and computational framework for projection, inter
 
 <p align="center">
   <img src="docs/figures/screenshot_explorer.png" alt="TexMap interactive explorer" width="90%">
-  <br><em>The TexMap explorer — project data into the exhaustion coordinate system and explore it interactively.</em>
+  <br><em>The TexMap explorer — project data into the exhaustion coordinate system and explore it interactively.
+  Shown: the bundled LCMV CD8 T-cell atlas colored by the Exhaustion axis, with 196 held-out query cells projected onto it.</em>
 </p>
 
 **Quick start:** [QUICK_START.md](QUICK_START.md) ·
@@ -25,27 +26,29 @@ Instead of forcing every dataset into incompatible discrete cluster labels (one 
 TexMap builds an interactive web explorer for your data where you can browse the integrated atlas, upload your own data to see where it lands, highlight axes or pathway programs, and ask a LLM agent about your data and exhaustion biology.
 
 
-## Example integration results
+## Synthetic demo atlas (not real data)
 
 <details>
-<summary>Show integration figures</summary>
+<summary>Show demo figures</summary>
 
-The bundled TexMap reference demonstrates integration across a biologically styled CD8
-T-cell exhaustion atlas with mouse and human cells, multiple study labels, and continuous
-Tex axes. These figures are generated from the checked-in `examples/tex_atlas` reference so
-the README links resolve to reproducible example outputs.
+The bundled `examples/tex_atlas` reference is **synthetic**: 1,200 cells generated from six
+marker programs with a fixed seed. Its study and species labels are drawn at random per cell
+and no batch effect is simulated, and its 2-D layout is computed from the Tex axes (it is an
+axis layout, not a UMAP, whatever the axis titles in the images say). These figures therefore
+illustrate the file formats and the explorer; they are not evidence of batch integration. For
+real data see [Real-data atlas](#real-data-atlas-lcmv-cd8-t-cells) below.
 
-**Batch integration — cells co-embed by biology, not by study of origin:**
+**Cells colored by the (randomly assigned) study label:**
 
 ![UMAP colored by study / source batch](docs/figures/integration_umap_by_study.png)
 
-**Cell-state structure** across naive/memory, effector, progenitor-exhausted, terminal,
-and proliferating states:
+**Cells colored by the generated state** (naive/memory, effector, progenitor-exhausted,
+intermediate, terminal, proliferating):
 
 ![UMAP colored by sample](docs/figures/integration_umap_by_sample.png)
 
-**Canonical marker programs localize as expected on the integrated manifold**, validating
-the embedding and TexMap's axis definitions:
+**Marker programs on the demo layout.** The layout is built from these same markers, so
+their localization is by construction and does not validate anything:
 
 | Naive | Memory |
 | --- | --- |
@@ -57,11 +60,50 @@ the embedding and TexMap's axis definitions:
 
 Naive/memory markers (SELL, CCR7, LEF1, TCF7, IL7R, SLAMF6, BACH2) mark the
 right-hand islands; exhaustion markers (PDCD1, HAVCR2, LAG3, TOX, TIGIT, ENTPD1) and effector
-markers (GZMB, PRF1, IFNG, KLRG1, CX3CR1, NKG7) partition the large chronic-infection
-manifold — the biological structure TexMap's continuous axes are designed to quantify.
+markers (GZMB, PRF1, IFNG, KLRG1, CX3CR1, NKG7) mark the generated exhausted and effector
+states.
+
+Leave-one-out accuracy on this atlas is 100%, which only shows that six generated programs are
+separable; the explorer labels that number "synthetic demo atlas".
 
 > Figure files live in [docs/figures/](docs/figures/); see the folder README for the exact
 > filenames if you regenerate them.
+
+</details>
+
+## Real-data atlas: LCMV CD8 T cells
+
+<details>
+<summary>Show the LCMV atlas in the explorer</summary>
+
+`examples/lcmv_atlas` is a real mouse CD8 T-cell reference from LCMV Armstrong and clone 13
+infection. It is a random 10,000-cell downsample of a 97,419-cell integration of seven
+studies (Chen 2019, Hakeem 2021, Giles 2022, Baxter 2023, Beltra 2023, Huang 2025, Park 2025).
+The 2-D layout is the UMAP of an scGPT fine-tuned embedding; the six Tex axes and the marker
+table are computed by TexMap from log-normalized marker expression.
+
+```bash
+texmap serve --config examples/lcmv_atlas/config.yaml   # open http://127.0.0.1:8000
+```
+
+**Colored by study** — the seven studies share one coordinate system:
+
+![LCMV atlas colored by study](docs/figures/lcmv_explorer_by_study.png)
+
+**Colored by harmonized cell type** (23 curated labels across studies):
+
+![LCMV atlas colored by cell type](docs/figures/lcmv_explorer_by_cell_type.png)
+
+**Colored by TexMap-derived Tex state** (thresholds on the continuous axes):
+
+![LCMV atlas colored by Tex state](docs/figures/lcmv_explorer_by_tex_state.png)
+
+On this atlas, leave-one-out label transfer in Tex-axis space recovers the 23 harmonized
+cell types with 44.3% accuracy, and the co-expression network has 10 genes and 18 edges
+centered on TCF7, LEF1 and BACH2. The derived Tex states come from fixed thresholds on the
+axes and do not always agree with the curated labels; use `cell_type` as the
+reference annotation. The bundled query (`query_counts.csv`) is 196 Giles 2022 cells that
+were not part of the integration.
 
 </details>
 
@@ -114,25 +156,27 @@ marker programs, plus a derived discrete `tex_state` for convenience:
 | Terminality | Plastic ←→ Terminal effector |
 | Cytotoxicity | Quiescent ←→ Cytotoxic |
 | Proliferation | Resting ←→ Proliferative |
-| ChromatinFixation | Chromatin-open ←→ Chromatin-locked (refined with ATAC) |
+| ChromatinFixation | Chromatin-open ←→ Chromatin-locked (an RNA proxy; no ATAC input is used) |
 
 These are written to `tables/tex_axes.csv` and merged into the integrated embedding so the
 web explorer can color by them.
 
 ## Analysis modules
 
-- **Integration engine** (`texmap.integration`, `GET /api/methods`) — pick a method
-  (**scVI** default · scANVI · scGPT zero-shot · scGPT fine-tune · Harmony · Seurat) and a
-  **query mode** (integrate all · project new query · label transfer · find nearest Tex
-  states · compare conditions). TexMap detects whether each backend library is installed and
-  transparently falls back to its dependency-free axis-space projection engine (and tells you
-  in the result `note`). Method/mode are chosen in the **Project your data** panel.
+- **Integration engine** (`texmap.integration`, `GET /api/methods`) — one engine is implemented:
+  **TexMap axis projection** (kNN in Tex-axis space, the default). scVI, scANVI, scGPT
+  zero-shot, scGPT fine-tune, Harmony and Seurat are listed as **planned** and are not
+  implemented: selecting one runs the axis engine, and the result says so (`method_requested`,
+  `method_used`, `note`). Pick a **query mode** (integrate all · project new query · label
+  transfer · find nearest Tex states · compare conditions) in the **Project your data** panel.
+  Queries are scored on the reference scale (`reference_scaling.json`), so a cell gets the
+  same result whether it is uploaded alone or with others.
 - **TexBench** — the home-page button opens a benchmark dashboard: reference size, cell-state
-  projection accuracy, clinical AUROC/hazard-ratio, and which integration backends are
-  available (`GET /api/texbench`).
+  projection accuracy, clinical AUROC/hazard-ratio, and which integration methods are
+  implemented or planned (`GET /api/texbench`).
 - **Regulatory-network recovery** (`texmap.regulatory`, `GET /api/regulatory`) — recovers a
-  TF→target network from atlas co-expression (GENIE3/SCENIC-style) and groups edges into
-  exhaustion programs. On the demo atlas it recovers e.g. TOX→PDCD1/LAG3/TIGIT (the
+  TF→target network from Pearson co-expression among the marker-panel genes (a correlation
+  network; not GENIE3 or SCENIC) and groups edges into exhaustion programs. On the demo atlas it recovers e.g. TOX→PDCD1/LAG3/TIGIT (the
   inhibitory-receptor program) and TBX21⊣TOX. View it as a graph in the explorer.
 - **Cell-state projection accuracy** (`texmap.evaluation`, `GET /api/accuracy`) — leave-one-out
   kNN label recovery in axis space → accuracy, macro-F1, per-class P/R/F1, confusion matrix.
@@ -140,26 +184,32 @@ web explorer can color by them.
   predictor (e.g. Stemness, Exhaustion) predict outcome? Computes **AUROC** (ICB response /
   infection severity / CAR-T persistence), **concordance index** and a single-covariate Cox
   **hazard ratio** with Wald p-value (survival). All implemented from scratch, no numpy.
-- **Multiomic & cross-species mapping** — scATAC peaks → gene activity and bulk RNA both
-  project onto the shared map (`tables/scatac_projection.csv`, `bulk_rna_projection.csv`);
-  axis-space projection is species-agnostic, so a mouse-cased query harmonizes onto the atlas
+- **Multiomic & cross-species mapping** — scATAC peaks → gene activity and bulk RNA are scored
+  on the Tex axes and placed on the reference by the same kNN engine
+  (`tables/scatac_projection.csv`, `bulk_rna_projection.csv`). Cross-species support is
+  case-insensitive gene-symbol matching only (there is no orthologue table yet), so mouse genes
+  whose symbol differs from the human one beyond case are ignored
   (`examples/tex_atlas/crossspecies_mouse_query.csv`).
 - **TexAPI** (`texmap.TexMap`, `texmap.TexAPIClient`) — in-process Python API and an HTTP
   client so other programs can project data and run analyses.
-- **Real-time TexAgent** (`texmap.texagent`) — a **tool-using agent**, not just a chatbot. With
-  an LLM key (Gemini / OpenAI, free-first auto-detection) it runs a ReAct loop, calling
+- **TexAgent** (`texmap.texagent`) — by default a **rule-based** responder: without an LLM key,
+  answers come from keyword rules grounded on the loaded atlas. With an LLM key (Gemini /
+  OpenAI) it becomes a tool-using agent that runs a ReAct loop, calling
   real tools (`atlas_composition`, `axis_markers`, `regulators_of`, `projection_accuracy`,
   `clinical_benchmark`, `search_cellxgene`, `summarize_query`) and emitting UI actions that
-  drive the explorer (recolor by axis/gene, open the network). Offline, it falls back to a
-  grounded single-step engine that still drives the UI. Set `GEMINI_API_KEY` (free) /
-  `OPENAI_API_KEY` to enable the full loop.
+  drive the explorer (recolor by axis/gene, open the network). Set `GEMINI_API_KEY` /
+  `OPENAI_API_KEY` to enable the loop. The `agent/` files written by the batch pipeline are
+  static templates, not model output.
 
 ### Feature gallery
 
 | Regulatory network | TexBench dashboard | TexAPI reference |
 | :---: | :---: | :---: |
 | [![Regulatory network](docs/figures/screenshot_regulatory_network.png)](docs/figures/screenshot_regulatory_network.png) | [![TexBench](docs/figures/screenshot_texbench.png)](docs/figures/screenshot_texbench.png) | [![TexAPI](docs/figures/screenshot_texapi.png)](docs/figures/screenshot_texapi.png) |
-| TF→target network recovered from co-expression, grouped into exhaustion programs | Projection accuracy, clinical metrics, and integration-method availability | REST + Python API so other programs can build on TexMap |
+| TF→target co-expression (correlation) network, grouped into exhaustion programs | Projection accuracy, clinical metrics, and which methods are implemented or planned | REST + Python API so other programs can build on TexMap |
+
+The regulatory-network and TexBench screenshots show `examples/lcmv_atlas`. Its clinical cards
+are empty because this mouse atlas has no clinical cohort; the demo atlas includes one.
 
 ---
 
@@ -218,10 +268,11 @@ For development and tests:
 python -m pip install -e ".[dev]"
 ```
 
-For future Scanpy-backed analysis workflows:
+Optional libraries (the only third-party ones the code uses: pyyaml for full YAML configs,
+anndata for `.h5ad` input):
 
 ```bash
-python -m pip install -e ".[analysis,web]"
+python -m pip install -e ".[analysis]"
 ```
 
 ## Quick Start
@@ -267,7 +318,11 @@ texmap build-reference --counts my_counts.csv --metadata my_meta.csv \
 texmap serve --config examples/my_atlas/config.yaml
 ```
 
-Accepts a CSV (cells as rows, genes as columns) or `.h5ad` (needs `pip install anndata`).
+Accepts a CSV (cells as rows, genes as columns) or `.h5ad` (needs `pip install anndata`). For
+an `.h5ad`, `layers["counts"]`, `obs` (labels) and `obsm["X_umap"]` (layout) are used when
+present; without a UMAP the layout is computed from the Tex axes. The build also writes
+`reference_scaling.json`, which puts queries on the reference scale. The generated config has
+no query, so it is for `texmap serve`; add `input.counts` to run the batch pipeline.
 
 ### Programmatic use (TexAPI)
 
@@ -438,7 +493,7 @@ Static SVG heatmap of query-cell pathway activity. Rows are query cells and colu
 
 ### `agent/`
 
-Structured agentic workflow artifacts. `request_schema.json` documents natural-language and structured request patterns; `run_result.json` provides a chainable output contract; `interpretation.json` contains a plain-language AI-assisted summary.
+Static, templated JSON files (no model is called): `request_schema.json` documents request patterns, `run_result.json` lists the run's output files, and `interpretation.json` holds a templated summary sentence.
 
 ### `feature_matrix/`
 
@@ -473,8 +528,10 @@ A self-contained browser report showing:
 
 `texmap demo` generates `examples/tex_atlas/`, a self-contained CD8 exhaustion example:
 
-- `reference_embedding.csv` / `reference_metadata.csv` — ≈1,200 reference cells with UMAP
-  coordinates, the six continuous Tex axes, and labels (mouse + human, multiple studies).
+- `reference_embedding.csv` / `reference_metadata.csv` — 1,200 synthetic reference cells with
+  axis-layout coordinates (not a UMAP), the six continuous Tex axes, and labels (species and
+  study labels are assigned at random).
+- `reference_scaling.json` — the reference's gene and axis scaling, applied to queries.
 - `reference_markers.csv` — marker-panel expression (color-by-gene + regulatory recovery).
 - `query_counts.csv` — a tumor-infiltrating-lymphocyte query to project.
 - `bulk_expression.csv` — bulk RNA samples (bulk mapping).
@@ -486,6 +543,16 @@ A self-contained browser report showing:
 The atlas is generated deterministically so the app, tests, and screenshots are reproducible.
 It is a stand-in for a real Module-1 atlas — replace it with real data via
 `texmap build-reference`.
+
+`examples/lcmv_atlas/` is a real-data reference with the same file layout (see
+[Real-data atlas](#real-data-atlas-lcmv-cd8-t-cells)):
+
+- `reference_embedding.csv` / `reference_metadata.csv` — 10,000 mouse CD8 T cells with UMAP
+  coordinates, the six Tex axes, harmonized cell types, study and sample labels.
+- `reference_markers.csv` — marker-panel expression (log-normalized).
+- `reference_scaling.json` — gene and axis scaling fitted on all 97,419 cells.
+- `query_counts.csv` / `query_metadata.csv` — 196 held-out cells to project, with expected labels.
+- `tex_pathways.tsv` — exhaustion regulatory programs.
 
 ## Development
 

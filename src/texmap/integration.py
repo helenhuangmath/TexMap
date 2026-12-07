@@ -1,13 +1,13 @@
 """Integration engine: selectable methods and query modes.
 
-Users pick an integration **method** (scVI is the default) and a **query mode**. The methods
-are registered with the heavy library they need; TexMap detects whether that library is
-installed and, if not, transparently falls back to its dependency-free axis-space projection
-adapter (and says so). The always-available ``texmap_axis`` engine performs the actual
-reference mapping today; the scVI/scANVI/scGPT/Harmony/Seurat entries are adapters that
-report availability and are wired to call the real backend when present (roadmap).
+One engine is implemented today: ``texmap_axis``, the dependency-free kNN projection in
+Tex-axis space. It is the default. scVI, scANVI, scGPT, Harmony and Seurat are registered as
+PLANNED backends so that the interface is stable, but none of them is implemented: asking for
+one runs ``texmap_axis`` and the result says so (``method_requested`` / ``method_used`` /
+``note``). ``method_used`` always names the engine that actually ran.
 
-Methods:  scVI (default) | scANVI | scGPT zero-shot | scGPT fine-tune | Harmony | Seurat
+Methods:  texmap_axis (default, implemented) | scVI | scANVI | scGPT zero-shot |
+          scGPT fine-tune | Harmony | Seurat   (planned)
 Modes:    integrate_all | project_query | label_transfer | nearest_tex_states | compare_conditions
 """
 from __future__ import annotations
@@ -19,17 +19,20 @@ from texmap.io import Matrix
 from texmap.projection import ReferenceAtlas, normalize, project
 from texmap.tex_axes import axis_names, score_tex_axes
 
-# method key -> (label, required python module for the real backend)
+# `requires` is the library a real backend would need; `implemented` says whether TexMap has
+# that backend. Only the axis engine does.
 METHODS = [
-    {"key": "scVI", "label": "scVI", "requires": "scvi", "default": True},
-    {"key": "scANVI", "label": "scANVI (label-aware)", "requires": "scvi"},
-    {"key": "scgpt_zeroshot", "label": "scGPT zero-shot", "requires": "scgpt"},
-    {"key": "scgpt_finetune", "label": "scGPT fine-tune", "requires": "scgpt"},
-    {"key": "harmony", "label": "Harmony", "requires": "harmonypy"},
-    {"key": "seurat", "label": "Seurat (R)", "requires": "rpy2"},
-    {"key": "texmap_axis", "label": "TexMap axis projection", "requires": None},
+    {"key": "texmap_axis", "label": "TexMap axis projection", "requires": None,
+     "implemented": True, "default": True},
+    {"key": "scVI", "label": "scVI", "requires": "scvi", "implemented": False},
+    {"key": "scANVI", "label": "scANVI (label-aware)", "requires": "scvi", "implemented": False},
+    {"key": "scgpt_zeroshot", "label": "scGPT zero-shot", "requires": "scgpt", "implemented": False},
+    {"key": "scgpt_finetune", "label": "scGPT fine-tune", "requires": "scgpt", "implemented": False},
+    {"key": "harmony", "label": "Harmony", "requires": "harmonypy", "implemented": False},
+    {"key": "seurat", "label": "Seurat (R)", "requires": "rpy2", "implemented": False},
 ]
-DEFAULT_METHOD = "scVI"
+DEFAULT_METHOD = "texmap_axis"
+ENGINE = "texmap-axis-projection"
 
 QUERY_MODES = [
     {"key": "project_query", "label": "Project new query to TexAtlas", "default": True},
@@ -42,13 +45,15 @@ DEFAULT_MODE = "project_query"
 
 
 def _available(requires: Optional[str]) -> bool:
+    """Whether the library a backend would need can be imported (not whether it is implemented)."""
     if requires is None:
         return True
     return importlib.util.find_spec(requires) is not None
 
 
 def methods_payload() -> dict:
-    methods = [{**m, "available": _available(m["requires"])} for m in METHODS]
+    methods = [{**m, "available": bool(m["implemented"]), "library_installed": _available(m["requires"])}
+               for m in METHODS]
     return {
         "methods": methods,
         "modes": QUERY_MODES,
@@ -58,30 +63,30 @@ def methods_payload() -> dict:
 
 
 def _resolve_method(method: str) -> dict:
+    """Describe what will run for a requested method. Unknown names are an error."""
     for m in METHODS:
         if m["key"] == method:
-            available = _available(m["requires"])
-            if available and m["key"] != "texmap_axis":
-                # real backend present — adapter would call it here; we use the axis engine
-                return {"method_used": m["key"], "engine": "texmap-axis-projection-adapter",
-                        "backend_available": True,
-                        "note": f"{m['label']} backend detected; using TexMap axis-space adapter."}
-            if not available:
-                return {"method_used": "texmap_axis", "engine": "texmap-axis-projection",
-                        "backend_available": False, "requested": m["key"],
-                        "note": f"{m['label']} not installed (`pip install {m['requires']}`); "
-                                f"fell back to TexMap axis-space projection."}
-            return {"method_used": "texmap_axis", "engine": "texmap-axis-projection",
-                    "backend_available": True, "note": "TexMap axis-space projection."}
-    return {"method_used": "texmap_axis", "engine": "texmap-axis-projection",
-            "backend_available": True, "note": f"Unknown method '{method}'; used TexMap axis projection."}
+            if m["implemented"]:
+                return {"method_requested": m["key"], "method_used": "texmap_axis", "engine": ENGINE,
+                        "implemented": True, "note": "TexMap axis-space projection."}
+            return {"method_requested": m["key"], "method_used": "texmap_axis", "engine": ENGINE,
+                    "implemented": False, "requested": m["key"],
+                    "note": f"{m['label']} is not implemented yet; ran TexMap axis-space projection instead."}
+    known = ", ".join(m["key"] for m in METHODS)
+    raise ValueError(f"Unknown integration method '{method}'. Known methods: {known}.")
 
 
 def run(mode: str, method: str, counts: Matrix, atlas: ReferenceAtlas,
         pathway_sets=None, k: int = 8) -> dict:
+    mode = mode or DEFAULT_MODE
+    if mode not in {m["key"] for m in QUERY_MODES}:
+        known = ", ".join(m["key"] for m in QUERY_MODES)
+        raise ValueError(f"Unknown query mode '{mode}'. Known modes: {known}.")
     meta = _resolve_method(method or DEFAULT_METHOD)
     proj = project(counts, atlas, pathway_sets, source="query", k=k)
     result = {"mode": mode, **meta, **proj}
+    if not meta["implemented"]:
+        result["warnings"] = [meta["note"], *proj.get("warnings", [])]
 
     if mode == "integrate_all":
         result["integrated"] = _integrate_all(proj, atlas)

@@ -15,7 +15,7 @@ bundled demo atlas, so you can follow along without downloading data.
 
 | Tutorial | What you'll learn |
 | --- | --- |
-| [Integration methods & TexBench](integration-methods.md) | Choose scVI / scANVI / scGPT / Harmony / Seurat; read TexBench |
+| [Integration methods & TexBench](integration-methods.md) | The implemented axis engine, the planned methods, query scaling; read TexBench |
 | [Multiomic & cross-species](multiomic-crossspecies.md) | Map scATAC and bulk RNA; mouse↔human projection |
 | [Clinical translation](clinical-translation.md) | AUROC, concordance index, hazard ratio |
 

@@ -1,8 +1,11 @@
 # Regulatory networks
 
-TexMap recovers a transcription-factor → target regulatory network from reference co-expression
-(a GENIE3/SCENIC-style approach), signs each edge (activation / repression), and groups edges
-into exhaustion programs by axis — a STRING-style interactive view.
+TexMap builds a transcription-factor → target network from Pearson co-expression among the
+marker-panel genes of the reference (|r| ≥ 0.30, top 8 partners per TF). It is a correlation
+network, not GENIE3 or SCENIC: an edge is called "activation" for a positive correlation and
+"repression" for a negative one, and its direction only means "the TF is the source". Edges are
+grouped into exhaustion programs by axis. Thirteen of the sixteen listed TFs are in the marker
+panel and can appear.
 
 ![Regulatory network](../figures/screenshot_regulatory_network.png)
 

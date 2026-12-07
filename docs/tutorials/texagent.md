@@ -1,8 +1,8 @@
 # TexAgent (AI agent)
 
-TexAgent is a **tool-using agent**, not just a chatbot. With an LLM key it runs a reasoning–action
-loop, calling real TexMap tools and driving the interface; without a key it falls back to a
-grounded, atlas-only engine that still drives the UI.
+By default TexAgent is **rule-based**: without an LLM key, answers come from keyword rules
+grounded on the loaded atlas, and they still drive the UI. With an LLM key it becomes a
+tool-using agent that runs a reasoning–action loop and calls real TexMap tools.
 
 ## Connect a model
 

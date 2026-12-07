@@ -1,43 +1,51 @@
+"""scATAC and bulk-RNA projection for the batch pipeline.
+
+Both modalities go through the same engine as single-cell queries
+(:func:`texmap.projection.project`): the profile is scored on the Tex axes and placed on the
+REFERENCE atlas by kNN in axis space.
+
+* bulk RNA is expression, so it is scored on the reference scale when the reference has one;
+* scATAC gene activity is on a different scale from RNA, so those cells are scaled against
+  each other (the result says so, and a small ATAC batch gets a warning).
+"""
 from __future__ import annotations
 
 import json
-import math
 from pathlib import Path
 
 from texmap.config import TexMapConfig
 from texmap.io import Matrix, read_counts, read_metadata, read_table, write_table
+from texmap.projection import ReferenceAtlas, project
+from texmap.tex_axes import axis_names
 
 
 def append_multimodal_projections(
     config: TexMapConfig,
     paths: dict[str, Path],
     integrated_rows: list[dict[str, object]],
+    atlas: ReferenceAtlas | None = None,
 ) -> list[dict[str, object]]:
-    """Project optional non-scRNA inputs onto the current scRNA/reference map."""
+    """Project optional non-scRNA inputs onto the reference map."""
     additions: list[dict[str, object]] = []
     summaries = []
-
     if config.scatac.enabled and config.scatac.peaks:
-        scatac_rows, scatac_summary = project_scatac(config, paths, integrated_rows)
+        scatac_rows, scatac_summary = project_scatac(config, paths, atlas)
         additions.extend(scatac_rows)
         summaries.append(scatac_summary)
-
     if config.bulk_rna.enabled and config.bulk_rna.expression:
-        bulk_rows, bulk_summary = project_bulk_rna(config, paths, integrated_rows)
+        bulk_rows, bulk_summary = project_bulk_rna(config, paths, atlas)
         additions.extend(bulk_rows)
         summaries.append(bulk_summary)
-
     if summaries:
         summary_path = paths["multimodal"] / "projection_summary.json"
         summary_path.write_text(json.dumps({"modalities": summaries}, indent=2) + "\n", encoding="utf-8")
-
     return integrated_rows + additions
 
 
 def project_scatac(
     config: TexMapConfig,
     paths: dict[str, Path],
-    integrated_rows: list[dict[str, object]],
+    atlas: ReferenceAtlas | None,
 ) -> tuple[list[dict[str, object]], dict[str, object]]:
     peaks = read_counts(config.scatac.peaks, config.scatac.format)
     metadata = read_metadata(config.scatac.metadata)
@@ -59,16 +67,11 @@ def project_scatac(
     write_table(paths["tables"] / "scatac_qc.csv", qc_rows)
     write_table(paths["tables"] / "scatac_gene_activity.csv", _matrix_to_rows(gene_activity, genes))
 
-    projected = _project_profiles_to_scrna_map(
-        profiles=gene_activity,
-        source="scATAC_query",
-        paths=paths,
-        integrated_rows=integrated_rows,
-        metadata=metadata,
-        method="nearest_scRNA_log_gene_activity",
+    projected, info = _project_profiles_to_reference(
+        profiles=gene_activity, source="scATAC_query", atlas=atlas, metadata=metadata,
+        method="axis_knn_gene_activity", scaling="query", k=config.analysis.n_neighbors,
     )
     write_table(paths["tables"] / "scatac_projection.csv", projected)
-
     return projected, {
         "modality": "scATAC",
         "input": str(config.scatac.peaks),
@@ -76,14 +79,16 @@ def project_scatac(
         "n_gene_activity_features": len(genes),
         "projection_file": "tables/scatac_projection.csv",
         "qc_file": "tables/scatac_qc.csv",
-        "method": "Peak counts were collapsed to gene activity with peak_gene_links, then nearest scRNA profiles supplied UMAP coordinates and labels.",
+        "method": "Peak counts were collapsed to gene activity with peak_gene_links, scored on the Tex axes "
+                  "(scaled within the ATAC cells) and placed on the reference by kNN in axis space.",
+        **info,
     }
 
 
 def project_bulk_rna(
     config: TexMapConfig,
     paths: dict[str, Path],
-    integrated_rows: list[dict[str, object]],
+    atlas: ReferenceAtlas | None,
 ) -> tuple[list[dict[str, object]], dict[str, object]]:
     expression = read_counts(config.bulk_rna.expression, config.bulk_rna.format)
     metadata = read_metadata(config.bulk_rna.metadata)
@@ -102,16 +107,11 @@ def project_bulk_rna(
     genes = sorted({gene for values in expression.values() for gene in values})
     write_table(paths["tables"] / "bulk_rna_qc.csv", qc_rows)
 
-    projected = _project_profiles_to_scrna_map(
-        profiles=expression,
-        source="bulkRNA_query",
-        paths=paths,
-        integrated_rows=integrated_rows,
-        metadata=metadata,
-        method="nearest_scRNA_log_expression",
+    projected, info = _project_profiles_to_reference(
+        profiles=expression, source="bulkRNA_query", atlas=atlas, metadata=metadata,
+        method="axis_knn_log_expression", scaling="auto", k=config.analysis.n_neighbors,
     )
     write_table(paths["tables"] / "bulk_rna_projection.csv", projected)
-
     return projected, {
         "modality": "bulkRNA",
         "input": str(config.bulk_rna.expression),
@@ -119,58 +119,44 @@ def project_bulk_rna(
         "n_genes": len(genes),
         "projection_file": "tables/bulk_rna_projection.csv",
         "qc_file": "tables/bulk_rna_qc.csv",
-        "method": "Bulk profiles were log-normalized and projected to the nearest scRNA profiles to place samples on the existing UMAP.",
+        "method": "Bulk profiles were log-normalized, scored on the Tex axes and placed on the reference "
+                  "by kNN in axis space.",
+        **info,
     }
 
 
-def _project_profiles_to_scrna_map(
+def _project_profiles_to_reference(
     profiles: Matrix,
     source: str,
-    paths: dict[str, Path],
-    integrated_rows: list[dict[str, object]],
+    atlas: ReferenceAtlas | None,
     metadata: dict[str, dict[str, str]],
     method: str,
-) -> list[dict[str, object]]:
-    expression_path = paths["tables"] / "normalized_hvg_expression.csv"
-    if not expression_path.exists() or not profiles:
-        return []
-
-    reference_profiles = _rows_to_matrix(read_table(expression_path))
-    reference_profiles = {cell: values for cell, values in reference_profiles.items() if values}
-    if not reference_profiles:
-        return []
-
-    embedding_by_cell = {
-        str(row.get("cell")): row
-        for row in integrated_rows
-        if str(row.get("source")) == "query"
-    }
-    normalized_profiles = _normalize(profiles)
+    scaling: str,
+    k: int,
+) -> tuple[list[dict[str, object]], dict[str, object]]:
+    """Run the shared projection engine and shape its rows for the pipeline tables."""
+    if atlas is None or not atlas.has_axes or not profiles:
+        return [], {"scaling": None, "warnings": ["No reference atlas with Tex axes; nothing was projected."]}
+    result = project(profiles, atlas, None, source=source, k=k, scaling=scaling)
     projected = []
-
-    for index, (cell, values) in enumerate(normalized_profiles.items()):
-        nearest_cell, distance, shared = _nearest_profile(values, reference_profiles)
-        if not nearest_cell:
-            continue
-        anchor = embedding_by_cell.get(nearest_cell, {})
-        if not anchor:
-            continue
-        jitter_x, jitter_y = _deterministic_jitter(index, source)
+    for cell_row in result["cells"]:
+        neighbours = cell_row.get("_neighbours") or []
         row: dict[str, object] = {
-            "cell": cell,
-            "UMAP1": _float(anchor.get("UMAP1")) + jitter_x,
-            "UMAP2": _float(anchor.get("UMAP2")) + jitter_y,
+            "cell": cell_row["cell"],
+            "UMAP1": cell_row["UMAP1"],
+            "UMAP2": cell_row["UMAP2"],
             "source": source,
-            "predicted_label": anchor.get("predicted_label", ""),
-            "matched_scRNA_cell": nearest_cell,
-            "shared_features": shared,
-            "projection_distance": distance,
-            "projection_confidence": 1.0 / (1.0 + math.sqrt(distance / max(1, shared))),
+            "predicted_label": cell_row["predicted_label"],
+            "matched_reference_cell": neighbours[0] if neighbours else "",
+            "shared_features": result["n_marker_genes"],
+            "projection_confidence": cell_row["projection_confidence"],
             "projection_method": method,
+            "tex_state": cell_row["tex_state"],
         }
-        row.update({key: value for key, value in metadata.get(cell, {}).items() if key not in row})
+        row.update({axis: cell_row[axis] for axis in axis_names()})
+        row.update({key: value for key, value in metadata.get(str(cell_row["cell"]), {}).items() if key not in row})
         projected.append(row)
-    return projected
+    return projected, {"scaling": result["scaling"], "warnings": result["warnings"]}
 
 
 def _read_peak_gene_links(path: Path | None) -> dict[str, str]:
@@ -202,52 +188,5 @@ def _peak_counts_to_gene_activity(peaks: Matrix, links: dict[str, str]) -> Matri
     return activity
 
 
-def _nearest_profile(values: dict[str, float], reference_profiles: Matrix) -> tuple[str | None, float, int]:
-    best_cell = None
-    best_distance = math.inf
-    best_shared = 0
-    value_genes = {gene for gene, value in values.items() if value > 0}
-    for cell, ref in reference_profiles.items():
-        shared = sorted(value_genes.intersection(ref))
-        if not shared:
-            continue
-        distance = sum((values.get(gene, 0.0) - ref.get(gene, 0.0)) ** 2 for gene in shared)
-        distance /= len(shared)
-        if distance < best_distance:
-            best_cell = cell
-            best_distance = distance
-            best_shared = len(shared)
-    return best_cell, best_distance if math.isfinite(best_distance) else 0.0, best_shared
-
-
-def _normalize(counts: Matrix, target_sum: float = 10_000.0) -> Matrix:
-    normalized: Matrix = {}
-    for cell, values in counts.items():
-        total = sum(values.values()) or 1.0
-        normalized[cell] = {gene: math.log1p(value / total * target_sum) for gene, value in values.items()}
-    return normalized
-
-
-def _rows_to_matrix(rows: list[dict[str, str]]) -> Matrix:
-    matrix: Matrix = {}
-    for row in rows:
-        cell = row.get("cell", "")
-        matrix[cell] = {key: _float(value) for key, value in row.items() if key != "cell"}
-    return matrix
-
-
 def _matrix_to_rows(matrix: Matrix, columns: list[str]) -> list[dict[str, object]]:
     return [{"cell": cell, **{column: values.get(column, 0.0) for column in columns}} for cell, values in matrix.items()]
-
-
-def _deterministic_jitter(index: int, source: str) -> tuple[float, float]:
-    radius = 0.08 if source == "scATAC_query" else 0.13
-    angle = (index * 2.399963229728653) + (0.8 if source == "bulkRNA_query" else 0.0)
-    return math.cos(angle) * radius, math.sin(angle) * radius
-
-
-def _float(value: object) -> float:
-    try:
-        return float(value)
-    except (TypeError, ValueError):
-        return 0.0

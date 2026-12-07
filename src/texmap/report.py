@@ -90,7 +90,7 @@ def _median(values: list[float]) -> float | None:
 def _figure_records(paths: dict[str, Path]) -> list[dict[str, str]]:
     figure_dir = paths["figures"]
     names = {
-        "integrated_umap.svg": ("Integrated UMAP", "Reference and query cells in shared map coordinates."),
+        "integrated_umap.svg": ("Integrated reference map", "Reference and query cells in shared map coordinates (a UMAP only if the reference supplies one; otherwise the Tex-axis layout)."),
         "pathway_heatmap.svg": ("Pathway Heatmap", "Pathway activity scores across query cells."),
     }
     records = []
@@ -667,7 +667,7 @@ def _multimodal_results(payload: dict[str, object]) -> str:
         "cell",
         "source",
         "predicted_label",
-        "matched_scRNA_cell",
+        "matched_reference_cell",
         "shared_features",
         "projection_confidence",
     ]

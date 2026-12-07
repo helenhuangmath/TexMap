@@ -14,12 +14,12 @@ Axes (each scaled roughly 0..1 across the input):
 * Terminality     Plastic <-> Terminal     (terminal effector / co-inhibition load)
 * Cytotoxicity    Quiescent <-> Cytotoxic  (GZMB / PRF1 / IFNG)
 * Proliferation   Resting <-> Proliferative (MKI67 / TOP2A)
-* ChromatinFixation Open <-> Locked         (epigenetic-fixation proxy; refined with ATAC)
+* ChromatinFixation Open <-> Locked         (RNA proxy for epigenetic fixation)
 """
 from __future__ import annotations
 
 import math
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from texmap.io import Matrix
 
@@ -47,7 +47,7 @@ TEX_AXES: Dict[str, Dict[str, List[str]]] = {
         "down": [],
     },
     "ChromatinFixation": {
-        # RNA proxy for epigenetic fixation; refined when scATAC gene-activity is present.
+        # RNA proxy for epigenetic fixation (no ATAC input is used for this axis).
         "up": ["TOX", "NR4A1", "NR4A2", "NR4A3", "EGR2", "IKZF2", "DNMT3A"],
         "down": ["TCF7", "BACH2"],
     },
@@ -73,60 +73,96 @@ def assign_tex_state(axes: Dict[str, float]) -> str:
     return "Tex-intermediate"
 
 
-def _zscore_columns(matrix: Matrix, genes: List[str]) -> Dict[str, Dict[str, float]]:
-    """Per-gene z-scores across cells, returned as cell -> gene -> z."""
-    cells = list(matrix.keys())
-    stats: Dict[str, tuple] = {}
-    for gene in genes:
-        vals = [matrix[c].get(gene, 0.0) for c in cells]
-        mean = sum(vals) / len(vals) if vals else 0.0
-        var = sum((v - mean) ** 2 for v in vals) / len(vals) if vals else 0.0
-        stats[gene] = (mean, math.sqrt(var) or 1.0)
-    out: Dict[str, Dict[str, float]] = {}
-    for cell in cells:
-        out[cell] = {g: (matrix[cell].get(g, 0.0) - stats[g][0]) / stats[g][1] for g in genes}
-    return out
-
-
 def _resolve(genes: List[str], available_upper: Dict[str, str]) -> List[str]:
     return [available_upper[g.upper()] for g in genes if g.upper() in available_upper]
 
 
-def score_tex_axes(expression: Matrix) -> Dict[str, Dict[str, float]]:
+def _panel_upper() -> List[str]:
+    return sorted({g.upper() for axis in TEX_AXES.values() for direction in axis.values() for g in direction})
+
+
+def _raw_scores(expression: Matrix, gene_stats: Dict[str, List[float]]) -> Dict[str, Dict[str, float]]:
+    """Unscaled axis scores: mean z of the `up` genes minus mean z of the `down` genes.
+
+    `gene_stats` maps UPPER-CASE gene -> [mean, sd]. Only genes that are both in `gene_stats`
+    and present somewhere in `expression` are used, so an unmeasured gene is left out of the
+    mean instead of being read as zero expression.
+    """
+    available_upper = {g.upper(): g for vals in expression.values() for g in vals}
+    usable = {u: available_upper[u] for u in gene_stats if u in available_upper}
+    raw: Dict[str, Dict[str, float]] = {cell: {} for cell in expression}
+    for axis_name, programs in TEX_AXES.items():
+        up = [g.upper() for g in programs["up"] if g.upper() in usable]
+        down = [g.upper() for g in programs["down"] if g.upper() in usable]
+        for cell, vals in expression.items():
+            def z(u: str) -> float:
+                mean, sd = gene_stats[u]
+                return (vals.get(usable[u], 0.0) - mean) / (sd or 1.0)
+            up_score = sum(z(u) for u in up) / len(up) if up else 0.0
+            down_score = sum(z(u) for u in down) / len(down) if down else 0.0
+            raw[cell][axis_name] = up_score - down_score
+    return raw
+
+
+def fit_scaling(expression: Matrix) -> dict:
+    """Learn the scaling of a reference: per-gene mean/sd and per-axis raw min/max.
+
+    Store the result next to the reference (``reference_scaling.json``) and pass it to
+    :func:`score_tex_axes` so that a query is scored on the reference scale and a cell's
+    coordinates no longer depend on which other cells were uploaded with it.
+    """
+    cells = list(expression)
+    available_upper = {g.upper(): g for vals in expression.values() for g in vals}
+    gene_stats: Dict[str, List[float]] = {}
+    for upper in _panel_upper():
+        gene = available_upper.get(upper)
+        if gene is None:
+            continue
+        vals = [expression[c].get(gene, 0.0) for c in cells]
+        mean = sum(vals) / len(vals) if vals else 0.0
+        var = sum((v - mean) ** 2 for v in vals) / len(vals) if vals else 0.0
+        gene_stats[upper] = [mean, math.sqrt(var) or 1.0]
+    raw = _raw_scores(expression, gene_stats)
+    axes: Dict[str, List[float]] = {}
+    for axis_name in TEX_AXES:
+        vals = [raw[c][axis_name] for c in cells]
+        axes[axis_name] = [min(vals), max(vals)] if vals else [0.0, 1.0]
+    return {"genes": gene_stats, "axes": axes, "n_cells": len(cells)}
+
+
+def matched_markers(expression: Matrix, scaling: Optional[dict] = None) -> List[str]:
+    """Marker-panel genes (upper case) that the matrix actually contains."""
+    available = {g.upper() for vals in expression.values() for g in vals}
+    panel = set(scaling["genes"]) if scaling else set(_panel_upper())
+    return sorted(panel & available)
+
+
+def score_tex_axes(expression: Matrix, scaling: Optional[dict] = None) -> Dict[str, Dict[str, float]]:
     """Score every cell on the continuous exhaustion axes.
 
-    `expression` is a (log-)normalized cell x gene matrix. Returns cell -> {axis: score}
-    with each axis min-max scaled to 0..1 across the provided cells, plus a derived
-    discrete `tex_state` for convenience.
+    `expression` is a (log-)normalized cell x gene matrix. Returns cell -> {axis: score} plus
+    a derived discrete `tex_state`.
+
+    Without `scaling` the matrix is scaled against itself (z-score per gene, min-max per
+    axis), which is right for building a reference. With `scaling` (from :func:`fit_scaling`
+    on a reference) the reference's gene means/sds and axis ranges are applied and the result
+    is clipped to 0..1, so query scores are on the reference scale.
     """
     if not expression:
         return {}
-    available_upper = {g.upper(): g for vals in expression.values() for g in vals}
-    all_genes = sorted({
-        gene
-        for axis in TEX_AXES.values()
-        for direction in axis.values()
-        for gene in _resolve(direction, available_upper)
-    })
-    z = _zscore_columns(expression, all_genes)
+    clip = scaling is not None
+    scaling = scaling or fit_scaling(expression)
+    raw = _raw_scores(expression, scaling["genes"])
 
-    raw: Dict[str, Dict[str, float]] = {cell: {} for cell in expression}
-    for axis_name, programs in TEX_AXES.items():
-        up = _resolve(programs["up"], available_upper)
-        down = _resolve(programs["down"], available_upper)
-        for cell in expression:
-            up_score = sum(z[cell][g] for g in up) / len(up) if up else 0.0
-            down_score = sum(z[cell][g] for g in down) / len(down) if down else 0.0
-            raw[cell][axis_name] = up_score - down_score
-
-    # Min-max scale each axis to 0..1 for interpretable, comparable coordinates.
     scaled: Dict[str, Dict[str, float]] = {cell: {} for cell in expression}
     for axis_name in TEX_AXES:
-        vals = [raw[cell][axis_name] for cell in expression]
-        lo, hi = min(vals), max(vals)
+        lo, hi = scaling["axes"].get(axis_name, [0.0, 1.0])
         span = (hi - lo) or 1.0
         for cell in expression:
-            scaled[cell][axis_name] = round((raw[cell][axis_name] - lo) / span, 4)
+            value = (raw[cell][axis_name] - lo) / span
+            if clip:
+                value = min(1.0, max(0.0, value))
+            scaled[cell][axis_name] = round(value, 4)
 
     for cell in expression:
         scaled[cell]["tex_state"] = assign_tex_state(scaled[cell])

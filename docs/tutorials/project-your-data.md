@@ -12,7 +12,7 @@ TIL_2,1,2,9,0,7
 
 ## In the explorer
 
-1. In **Project your data**, choose an **Integration method** (default scVI) and a **Query mode**.
+1. In **Project your data**, choose an **Integration method** (default: TexMap axis projection, the only implemented one) and a **Query mode**.
 2. Click **Choose File** and select your CSV — or click **Use demo query**.
 3. Your cells appear on the map (white-ringed), and a **composition** summary lists the Tex-state
    breakdown and mean confidence.

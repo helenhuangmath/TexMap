@@ -32,7 +32,7 @@ api.agent("which programs drive TOX?")
 | --- | --- | --- |
 | GET | `/api/atlas` | reference cells: coords, axes, metadata, marker expression |
 | GET | `/api/config` | project name, axes, pathways, agent backend |
-| POST | `/api/project` | body = counts CSV; headers `X-Method`, `X-Mode` → projection |
+| POST | `/api/project` | body = counts CSV (cells as rows); headers `X-Method`, `X-Mode`, `X-Orientation: genes_as_rows` → projection |
 | GET | `/api/methods` | integration methods + query modes (with availability) |
 | GET | `/api/regulatory?gene=` | regulatory network (or a gene's sub-network) |
 | GET | `/api/accuracy` | cell-state projection accuracy |
